@@ -21,7 +21,7 @@ export const team = [
     slug: "cristian",
   },
   {
-    name: "Byron Santis",
+    name: "Oliver Santis",
     role: "Cofundador Tardio - Full Stack Developer",
     img: "/BM-imagenes/BM_Team/byron_fondo_blanco.png",
     alt: "Foto de Integrante 4",

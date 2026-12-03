@@ -1,0 +1,33 @@
+Visualmente, la estética actual (modo oscuro, acentos neón verde/cian, simulación de terminal circuito.sh) encaja bien con el estilo de startups y agencias modernas en EE. UU., pero la estructura de contenido y los detonantes de confianza (trust signals) necesitan ajustes clave para convertir clientes B2B en el mercado estadounidense.
+
+El comprador estadounidense es pragmático, escéptico con agencias extranjeras que no conoce y evalúa rápidamente el retorno de inversión (ROI) antes de agendar una llamada.
+
+1. Secciones imprescindibles para el mercado de EE. UU. (Lo que falta hoy)
+Social Proof y Casos de Estudio con Métricas (Crítico): Actualmente la página no tiene testimonios ni clientes previos. En EE. UU., decir "te devolvemos tiempo" no basta; debes probarlo. Agrega una sección de Case Studies con estructura: Problema → Solución → Resultado cuantificable (ej. "Reducción del 40% en tiempo administrativo" o "+25% de conversión"). Si aún no tienen casos propios en EE. UU., usen resultados de proyectos en Chile o métricas de prototipos/betas de Krona.
+
+Logos de Clientes o Stack Tecnológico ("Trusted By" / "Built With"): Justo debajo del Hero (la primera pantalla), las páginas estadounidenses suelen poner una barra grisácea con logos de empresas con las que han trabajado o, en su defecto, las tecnologías que dominan (AWS, React, OpenAI, Stripe, etc.) para validar autoridad técnica de inmediato.
+
+Proceso de Trabajo Transparente ("How We Work"): El cliente norteamericano teme contratar desarrolladores remotos por miedo a retrasos o falta de comunicación. Incluye una sección de 3 o 4 pasos claros (ej. 1. Discovery Call → 2. Proposal & Roadmap → 3. Agile Sprints → 4. Launch & Support) destacando alineación horaria (esto es una gran ventaja competitiva de Chile frente a Europa o Asia).
+
+Integración de Calendario Directo (Calendly / Cal.com): En EE. UU. el botón Contáctanos que lleva a un formulario largo tiene mucha fricción. El estándar actual en marketing B2B allá es un CTA tipo "Book a 15-min Discovery Call" que abra directamente un calendario para agendar reunión.
+
+2. Ajustes a las secciones actuales
+Oferta y Nicho en el Hero: Tu titular ("Tu negocio, funcionandos
+Catálogo de Servicios (Servicios): Tener 8 servicios distintos (desde diseño UX hasta DevOps y soporte) puede dar la impresión de "hacemos de todo un poco" en lugar de ser especialistas. En el mercado estadounidense funciona mejor agruparlos en 3 pilares principales (ej. Custom Web & Apps, AI & Workflow Automation, Cloud & Scalability) y reemplazar los botones de "Cotizar" por "Explore Solution" o "Get a Custom Plan".
+
+Sección de Equipo (Nosotros): Presentar a los 4 socios como "Fullstack Developers" está bien para validar capacidad técnica, pero en EE. UU. el cliente quiere saber quién lleva la estrategia y la comunicación. Además, conviene eliminar etiquetas internas como "Cofundador tardío" y usar roles orientados al cliente (ej. Head of Engineering, AI Solutions Architect, Product Lead), enlazando sus perfiles reales de LinkedIn.
+
+Separación de Producto Propio (Krona): En EE. UU., mezclar una agencia de servicios con un SaaS en desarrollo en la misma landing principal puede generar dudas sobre dónde está realmente el foco del equipo. Mantén Krona como un caso de éxito de lo que son capaces de construir ("Our Flagship Product"), más que como una oferta paralela para el mismo visitante.
+
+3. Detalles de Diseño, UX y Confianza Legal
+Micro-detalles de pulido visual: En la pantalla principal, la animación de la terminal dice 0 tareas manuales pendi (cortado) y hay un par de faltas de ortografía en los títulos ("Consultoria tecnica", "Cuentanos que necesitas" sin tildes, o el espacio antes del signo de interrogación en "en mente ?"). En EE. UU., cualquier error tipográfico o texto cortado se asocia inmediatamente con falta de rigurosidad técnica.
+
+Eliminar elementos locales informales: El enlace a Sorteo en la barra superior rompe con la estética B2B corporativa estadounidense (allá se asocia a sitios de consumo masivo o promociones poco serias para una empresa de software).
+
+Ubicación y Footer: En el pie de página aparece Melipilla, Chile y un teléfono +56. Para captar clientes en EE. UU., es recomendable adquirir un número virtual estadounidense (+1), usar un correo corporativo con dominio propio (en lugar de @gmail.com) y añadir enlaces legales estándar exigidos allá: Privacy Policy y Terms of Service.
+
+Para seguir adaptando la estrategia al mercado de EE. UU.:
+
+Redactar el copy del Hero enfocado en ROI para EE. UU.
+
+Estructurar la sección de Casos de Estudio
