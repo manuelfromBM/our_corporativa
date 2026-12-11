@@ -754,9 +754,20 @@ func TestTeamRolePermissions(t *testing.T) {
 		t.Fatalf("no se guardó el perfil: %v", got)
 	}
 	dev.want(http.StatusForbidden, "PUT", "/api/admin/team/manuel", perfil)
-	dev.want(http.StatusForbidden, "POST", "/api/admin/team", perfil)
+	dev.want(http.StatusConflict, "POST", "/api/admin/team", perfil) // Ya tiene uno.
 	dev.raw(http.StatusForbidden, "DELETE", "/api/admin/team/byron", nil)
 	partner.want(http.StatusForbidden, "PUT", "/api/admin/team/byron", perfil)
+
+	// Sin perfil, crea el suyo una sola vez y queda enlazado a su cuenta.
+	propio := map[string]any{"slug": "socia", "name": "Socia Nueva", "role": "Socia", "img": "/BM-imagenes/socia.png"}
+	partner.want(http.StatusCreated, "POST", "/api/admin/team", propio)
+	if me := partner.want(http.StatusOK, "GET", "/api/auth/me", nil); me["member_slug"] != "socia" {
+		t.Fatalf("el perfil creado no quedó enlazado: %v", me)
+	}
+	propio["slug"] = "otra"
+	partner.want(http.StatusConflict, "POST", "/api/admin/team", propio)
+	a.anon().raw(http.StatusNotFound, "GET", "/api/team/otra", nil)
+	partner.want(http.StatusOK, "PUT", "/api/admin/team/socia", map[string]any{"slug": "socia", "name": "Socia Editada", "role": "Socia", "img": "/BM-imagenes/socia.png"})
 
 	// El admin cambia roles: el socio pasa a developer y pierde las solicitudes al instante.
 	admin.want(http.StatusOK, "PATCH", fmt.Sprintf("/api/admin/users/%d", partnerID), map[string]any{"role": "developer"})

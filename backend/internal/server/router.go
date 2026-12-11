@@ -63,7 +63,7 @@ func NewRouter(c *Container) *gin.Engine {
 	admin.GET("/requests", partners, c.Requests.List)
 
 	// Contenido público del sitio: equipo y portafolio de la home.
-	admin.POST("/team", onlyAdmin, c.Team.Create)
+	admin.POST("/team", c.Team.Create) // Socios y developers: solo su propio perfil (lo valida team.Handler).
 	admin.PUT("/team/order", onlyAdmin, c.Team.Reorder)
 	admin.PUT("/team/:slug", c.Team.Update)
 	admin.DELETE("/team/:slug", onlyAdmin, c.Team.Delete)

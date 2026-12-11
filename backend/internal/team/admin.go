@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -17,19 +18,39 @@ import (
 
 var (
 	errSlug = httpx.Conflict("ya existe un integrante con ese slug")
-	slugRe  = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+	// errHasProfile: socios y developers crean un solo perfil, el suyo.
+	errHasProfile = httpx.Conflict("ya tienes un perfil; edítalo en vez de crear otro")
+	slugRe        = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 )
 
 // ---------- Repositorio ----------
 
-// Create agrega al miembro al final de la lista.
-func (r *Repository) Create(ctx context.Context, m Member) error {
+// Create agrega al miembro al final de la lista. Si ownerID no es 0, en la misma transacción
+// enlaza el perfil a esa cuenta, siempre que todavía no tenga uno.
+func (r *Repository) Create(ctx context.Context, m Member, ownerID int64) error {
 	return r.inTx(ctx, func(tx *sql.Tx) error {
 		var pos int
 		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(posicion) + 1, 0) FROM miembros`).Scan(&pos); err != nil {
 			return err
 		}
-		return insertMember(tx, pos, m)
+		if err := insertMember(tx, pos, m); err != nil {
+			return err
+		}
+		if ownerID == 0 {
+			return nil
+		}
+		res, err := tx.ExecContext(ctx,
+			`UPDATE usuarios SET miembro_id = (SELECT id FROM miembros WHERE slug = $1), actualizado_en = $2
+			 WHERE id = $3 AND miembro_id IS NULL`,
+			m.Slug, database.Time(time.Now()), ownerID,
+		)
+		if err != nil {
+			return err
+		}
+		if n, err := res.RowsAffected(); err != nil || n != 1 {
+			return errHasProfile
+		}
+		return nil
 	})
 }
 
@@ -108,11 +129,12 @@ func (r *Repository) inTx(ctx context.Context, fn func(*sql.Tx) error) error {
 
 // ---------- Servicio ----------
 
-func (s *Service) Create(ctx context.Context, m Member) (*Member, error) {
+// Create: ownerID es la cuenta a la que se enlaza el perfil nuevo (0 = ninguna, cuando lo crea un admin).
+func (s *Service) Create(ctx context.Context, m Member, ownerID int64) (*Member, error) {
 	if err := normalize(&m); err != nil {
 		return nil, err
 	}
-	if err := s.repo.Create(ctx, m); err != nil {
+	if err := s.repo.Create(ctx, m, ownerID); err != nil {
 		return nil, err
 	}
 	return s.repo.GetBySlug(ctx, m.Slug)
@@ -212,13 +234,24 @@ func keep[T any](in []T, fn func(*T) bool) []T {
 
 // ---------- HTTP ----------
 
+// Create: el admin crea perfiles para cualquiera. Un socio o developer sin perfil puede crear
+// el suyo una vez, y queda enlazado a su cuenta para que después pueda editarlo.
 func (h *Handler) Create(c *gin.Context) {
+	user := auth.CurrentUser(c)
+	var ownerID int64
+	if user.Role != auth.RoleAdmin {
+		if user.MemberSlug != "" {
+			httpx.Fail(c, errHasProfile)
+			return
+		}
+		ownerID = user.ID
+	}
 	var m Member
 	if err := httpx.Decode(c, &m); err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	out, err := h.service.Create(c.Request.Context(), m)
+	out, err := h.service.Create(c.Request.Context(), m, ownerID)
 	if err != nil {
 		httpx.Fail(c, err)
 		return

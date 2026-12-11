@@ -56,11 +56,24 @@ function aMiembro(b: Borrador): TeamMember {
     };
 }
 
-// soloPropio: socio o developer editando su propio perfil. No cambia el slug ni ve la lista del equipo.
-export default function EditorMiembro({ miembro, soloPropio = false }: { miembro?: TeamMember; soloPropio?: boolean }) {
+// soloPropio: socio o developer con su propio perfil. Lo crea una vez (queda enlazado a su cuenta)
+// y después lo edita, sin cambiar el slug ni ver la lista del equipo.
+export default function EditorMiembro({
+    miembro,
+    soloPropio = false,
+    nombreInicial = "",
+}: {
+    miembro?: TeamMember;
+    soloPropio?: boolean;
+    nombreInicial?: string;
+}) {
     const volver = soloPropio ? "/admin" : "/admin/equipo";
     const router = useRouter();
-    const [b, setB] = useState(() => aBorrador(miembro));
+    const [b, setB] = useState(() => {
+        const inicial = aBorrador(miembro);
+        if (miembro || !nombreInicial) return inicial;
+        return { ...inicial, name: nombreInicial, slug: aSlug(nombreInicial.split(" ")[0] ?? "") };
+    });
     const [slugManual, setSlugManual] = useState(Boolean(miembro));
     const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
     const [pendiente, startTransition] = useTransition();
@@ -93,7 +106,7 @@ export default function EditorMiembro({ miembro, soloPropio = false }: { miembro
                     <div>
                         <Link href={volver} className={styles.volver}>{soloPropio ? "← Panel" : "← Equipo"}</Link>
                         <div><span className={styles.etiqueta}>Perfil del equipo</span></div>
-                        <h1 className={styles.titulo}>{miembro ? miembro.name : "Nuevo integrante"}</h1>
+                        <h1 className={styles.titulo}>{miembro ? miembro.name : soloPropio ? "Crea tu perfil" : "Nuevo integrante"}</h1>
                     </div>
                     {miembro && <Link href={`/equipo/${miembro.slug}`} target="_blank" className={styles.btnSec}>Ver perfil público ↗</Link>}
                 </header>
@@ -116,12 +129,12 @@ export default function EditorMiembro({ miembro, soloPropio = false }: { miembro
                             Slug *
                             <input
                                 className={styles.input} required pattern="[a-z0-9]+(-[a-z0-9]+)*" value={b.slug}
-                                readOnly={soloPropio}
+                                readOnly={soloPropio && Boolean(miembro)}
                                 onChange={(e) => { setSlugManual(true); set("slug", e.target.value); }}
                             />
                             <span className={styles.ayuda}>
                                 Su perfil queda en /equipo/{b.slug || "slug"}
-                                {soloPropio && ". Solo un admin puede cambiarlo."}
+                                {soloPropio && (miembro ? ". Solo un admin puede cambiarlo." : ". Después solo un admin puede cambiarlo.")}
                             </span>
                         </label>
                         <label className={styles.campo}>
@@ -249,7 +262,7 @@ export default function EditorMiembro({ miembro, soloPropio = false }: { miembro
                     )}
                     <Link href={volver} className={styles.btnSec}>Volver</Link>
                     <button type="submit" className={styles.btn} disabled={pendiente}>
-                        {pendiente ? "Guardando…" : miembro ? "Guardar cambios" : "Crear integrante"}
+                        {pendiente ? "Guardando…" : miembro ? "Guardar cambios" : soloPropio ? "Crear mi perfil" : "Crear integrante"}
                     </button>
                 </div>
             </form>

@@ -21,7 +21,9 @@ export default async function AdminPage() {
         puede(rol, "portafolio") && { href: "/admin/proyectos", texto: "Editar proyectos" },
         puede(rol, "equipoCompleto")
             ? { href: "/admin/equipo", texto: "Editar equipo" }
-            : usuario.member_slug && { href: `/admin/equipo/${usuario.member_slug}`, texto: "Editar mi perfil" },
+            : usuario.member_slug
+              ? { href: `/admin/equipo/${usuario.member_slug}`, texto: "Editar mi perfil" }
+              : { href: "/admin/equipo/nuevo", texto: "Crear mi perfil en Nosotros" },
         puede(rol, "verClientes") && { href: "/admin/clientes", texto: "Proyectos de clientes" },
         puede(rol, "usuarios") && { href: "/admin/usuarios", texto: "Usuarios" },
     ].filter((s): s is { href: string; texto: string } => Boolean(s));
@@ -38,11 +40,6 @@ export default async function AdminPage() {
                         {s.texto}
                     </Link>
                 ))}
-                {!puede(rol, "equipoCompleto") && !usuario.member_slug && (
-                    <p className={styles.texto}>
-                        Tu cuenta aún no tiene un perfil de &quot;Nosotros&quot; asignado. Pídeselo a un admin.
-                    </p>
-                )}
                 <form action={cerrarSesion}>
                     <button type="submit" className={styles.botonSecundario}>
                         Cerrar sesión
