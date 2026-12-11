@@ -51,9 +51,15 @@ func Recover() gin.HandlerFunc {
 }
 
 // LimitBody corta los cuerpos mayores a max bytes.
-func LimitBody(max int64) gin.HandlerFunc {
+// LimitBody limita el cuerpo de cada petición a max bytes. excepciones da otro límite a rutas
+// puntuales (por su patrón, ej. "/api/admin/imagenes"), como la subida de imágenes.
+func LimitBody(max int64, excepciones map[string]int64) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, max)
+		limite := max
+		if v, ok := excepciones[c.FullPath()]; ok {
+			limite = v
+		}
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, limite)
 		c.Next()
 	}
 }

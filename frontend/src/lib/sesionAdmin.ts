@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8080";
 const COOKIE_SESION = "bm_session";
@@ -35,4 +35,24 @@ export async function requerirEquipo(): Promise<UsuarioSesion> {
     const usuario = await getUsuarioSesion();
     if (!usuario || usuario.role === "cliente") notFound();
     return usuario;
+}
+
+// Comentarios y URLs del portal de clientes: solo administradores.
+export async function requerirAdmin(): Promise<UsuarioSesion> {
+    const usuario = await getUsuarioSesion();
+    if (!usuario || usuario.role !== "admin") notFound();
+    return usuario;
+}
+
+// El portal sí puede mandar al login: /acceso es la dirección pública para clientes.
+export async function requerirCliente(): Promise<UsuarioSesion> {
+    const usuario = await getUsuarioSesion();
+    if (!usuario) redirect("/acceso");
+    if (usuario.role !== "cliente") redirect("/admin");
+    return usuario;
+}
+
+// A dónde va cada rol al entrar.
+export function inicioSegunRol(role: UsuarioSesion["role"]) {
+    return role === "cliente" ? "/portal" : "/admin";
 }

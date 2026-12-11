@@ -44,20 +44,12 @@ func (s *Service) PortalList(ctx context.Context, userID int64) ([]Project, erro
 	return s.repo.listForUser(ctx, userID)
 }
 
-func (s *Service) PortalDetail(ctx context.Context, userID, id int64) (*Project, []Milestone, []Update, error) {
+func (s *Service) PortalDetail(ctx context.Context, userID, id int64) (*Detail, error) {
 	p, err := s.repo.getForUser(ctx, userID, id)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, err
 	}
-	milestones, err := s.repo.milestones(ctx, id)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	updates, err := s.repo.updates(ctx, id, true)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	return p, milestones, updates, nil
+	return s.detail(ctx, p, true)
 }
 
 // Gestión interna.
@@ -66,20 +58,28 @@ func (s *Service) List(ctx context.Context) ([]Project, error) {
 	return s.repo.list(ctx)
 }
 
-func (s *Service) Detail(ctx context.Context, id int64) (*Project, []Milestone, []Update, error) {
+func (s *Service) Detail(ctx context.Context, id int64) (*Detail, error) {
 	p, err := s.repo.get(ctx, id)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, err
 	}
-	milestones, err := s.repo.milestones(ctx, id)
-	if err != nil {
-		return nil, nil, nil, err
+	return s.detail(ctx, p, false)
+}
+
+// detail junta lo que cuelga del proyecto. Con onlyVisible deja fuera los avances ocultos.
+func (s *Service) detail(ctx context.Context, p *Project, onlyVisible bool) (*Detail, error) {
+	d := &Detail{Project: *p}
+	var err error
+	if d.Milestones, err = s.repo.milestones(ctx, p.ID); err != nil {
+		return nil, err
 	}
-	updates, err := s.repo.updates(ctx, id, false)
-	if err != nil {
-		return nil, nil, nil, err
+	if d.Updates, err = s.repo.updates(ctx, p.ID, onlyVisible); err != nil {
+		return nil, err
 	}
-	return p, milestones, updates, nil
+	if d.Links, err = s.repo.links(ctx, p.ID); err != nil {
+		return nil, err
+	}
+	return d, nil
 }
 
 // Create crea un proyecto. Con request_id convierte esa solicitud en proyecto y

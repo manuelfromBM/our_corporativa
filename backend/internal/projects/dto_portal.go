@@ -37,6 +37,13 @@ type portalDetail struct {
 	portalProject
 	Milestones []portalMilestone `json:"milestones"`
 	Updates    []portalUpdate    `json:"updates"`
+	Links      []portalLink      `json:"links"`
+}
+
+type portalLink struct {
+	ID    int64  `json:"id"`
+	Title string `json:"title"`
+	URL   string `json:"url"`
 }
 
 func toPortalProject(p Project) portalProject {
@@ -54,11 +61,16 @@ func toPortalProject(p Project) portalProject {
 	}
 }
 
-func toPortalDetail(p Project, milestones []Milestone, updates []Update) portalDetail {
+func toPortalDetail(src *Detail) portalDetail {
+	p, milestones, updates := src.Project, src.Milestones, src.Updates
 	d := portalDetail{
 		portalProject: toPortalProject(p),
 		Milestones:    make([]portalMilestone, 0, len(milestones)),
 		Updates:       make([]portalUpdate, 0, len(updates)),
+		Links:         make([]portalLink, 0, len(src.Links)),
+	}
+	for _, l := range src.Links {
+		d.Links = append(d.Links, portalLink{ID: l.ID, Title: l.Title, URL: l.URL})
 	}
 	for _, m := range milestones {
 		d.Milestones = append(d.Milestones, portalMilestone{

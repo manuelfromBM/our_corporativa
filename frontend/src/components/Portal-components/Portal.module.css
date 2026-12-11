@@ -1,0 +1,200 @@
+/* Portal de clientes (/portal). Paleta alineada a Contenido.module.css */
+
+.seccion {
+  --p-green: #16c47f;
+  --p-bg: #0d0f14;
+  --p-card: #11151c;
+  --p-field: #161b23;
+  --p-line: #2a3140;
+  --p-text: #f3f5f8;
+  --p-text-2: #c7cddb;
+  --p-muted: #9aa3b2;
+
+  min-height: 100vh;
+  padding: 2.5rem 16px 4rem;
+  background: var(--p-bg);
+  color: var(--p-text);
+}
+
+.contenedor {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.etiqueta {
+  display: inline-block;
+  padding: 0.3rem 0.9rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid rgba(22, 196, 127, 0.3);
+  border-radius: 999px;
+  background: rgba(22, 196, 127, 0.08);
+  color: var(--p-green);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.titulo {
+  margin: 0;
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+}
+
+.subtitulo,
+.texto {
+  margin: 0.5rem 0 0;
+  color: var(--p-text-2);
+  line-height: 1.5;
+}
+
+.btnSec {
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--p-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--p-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.btnSec:hover {
+  border-color: var(--p-muted);
+}
+
+.vacio {
+  padding: 2rem;
+  border: 1px dashed var(--p-line);
+  border-radius: 14px;
+  color: var(--p-muted);
+  text-align: center;
+}
+
+.proyecto {
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--p-line);
+  border-radius: 16px;
+  background: var(--p-card);
+}
+
+.proyectoCabecera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.proyectoTitulo {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.pill {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(22, 196, 127, 0.12);
+  color: var(--p-green);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.avance {
+  height: 8px;
+  margin-top: 1.25rem;
+  border-radius: 999px;
+  background: var(--p-field);
+  overflow: hidden;
+}
+
+.avanceBarra {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--p-green);
+}
+
+.meta {
+  margin: 0.5rem 0 0;
+  color: var(--p-muted);
+  font-size: 0.82rem;
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.subtituloSeccion {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+  color: var(--p-text-2);
+}
+
+.vacioChico {
+  margin: 0;
+  color: var(--p-muted);
+  font-size: 0.9rem;
+}
+
+.enlaces,
+.comentarios {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.enlace {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--p-line);
+  border-radius: 10px;
+  background: var(--p-field);
+  color: var(--p-text);
+  text-decoration: none;
+}
+
+.enlace:hover {
+  border-color: var(--p-green);
+}
+
+.enlaceTitulo {
+  font-weight: 600;
+}
+
+.enlaceUrl {
+  color: var(--p-muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.comentario {
+  padding: 0.75rem 0.9rem;
+  border-left: 3px solid var(--p-green);
+  border-radius: 0 10px 10px 0;
+  background: var(--p-field);
+}
+
+.comentarioTitulo {
+  margin: 0;
+  font-weight: 600;
+}
+
+.comentarioTexto {
+  margin: 0.35rem 0 0;
+  color: var(--p-text-2);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}

@@ -43,7 +43,7 @@ export default function FormularioRecuperar() {
                         Si existe una cuenta asociada, te enviamos un enlace para crear una contraseña nueva.
                         El enlace vence en una hora.
                     </p>
-                    <Link href="/login-bm-327" className={styles.botonSecundario}>
+                    <Link href="/acceso" className={styles.botonSecundario}>
                         Volver al acceso
                     </Link>
                 </div>
@@ -78,7 +78,7 @@ export default function FormularioRecuperar() {
                 <button type="submit" className={styles.boton} disabled={enviando}>
                     {enviando ? "Enviando…" : "Enviar enlace"}
                 </button>
-                <Link href="/login-bm-327" className={styles.botonSecundario}>
+                <Link href="/acceso" className={styles.botonSecundario}>
                     Volver al acceso
                 </Link>
             </form>

@@ -4,12 +4,14 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
+import { CircleUserRound } from "lucide-react";
 import styles from "./Navbar.module.css";
 import { sorteoAbierto } from "@/components/Sorteo-components/fechas";
 
 const NAV_ITEMS = [
     { href: "/#inicio", label: "Inicio" },
     { href: "/#servicios", label: "Servicios" },
+    { href: "/#proyectos", label: "Proyectos" },
     { href: "/#asesoramiento", label: "Asesoramiento" },
     { href: "/#nosotros", label: "Nosotros" },
     { href: "/#krona", label: "Krona" },
@@ -104,6 +106,10 @@ const NavbarPrincipal: React.FC = () => {
                             Sorteo
                         </span>
                     )}
+                    <Link href="/acceso" className={styles.cuenta} onClick={closeMenu} aria-label="Acceso clientes" title="Acceso clientes">
+                        <CircleUserRound size={22} strokeWidth={1.8} aria-hidden="true" />
+                        <span className={styles.cuentaTexto}>Acceso clientes</span>
+                    </Link>
                     <Link
                         href="/#contacto"
                         className={styles.cta}

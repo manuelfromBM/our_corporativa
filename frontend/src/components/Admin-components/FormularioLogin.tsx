@@ -23,7 +23,9 @@ export default function FormularioLogin() {
                 body: JSON.stringify({ usuario, password }),
             });
             if (res.ok) {
-                router.replace("/admin");
+                // El backend responde con el usuario: cada rol tiene su propio inicio.
+                const data = await res.json().catch(() => ({}));
+                router.replace(data.role === "cliente" ? "/portal" : "/admin");
                 router.refresh();
                 return;
             }

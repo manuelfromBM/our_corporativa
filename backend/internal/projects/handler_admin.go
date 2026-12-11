@@ -145,6 +145,40 @@ func (h *AdminHandler) DeleteUpdate(c *gin.Context) {
 	})
 }
 
+func (h *AdminHandler) AddLink(c *gin.Context) {
+	h.withProject(c, func(id int64) error {
+		var in LinkInput
+		if err := httpx.Decode(c, &in); err != nil {
+			return err
+		}
+		return h.service.AddLink(c.Request.Context(), id, in)
+	})
+}
+
+func (h *AdminHandler) EditLink(c *gin.Context) {
+	h.withProject(c, func(id int64) error {
+		linkID, err := httpx.ParamID(c, "linkId")
+		if err != nil {
+			return err
+		}
+		var in LinkInput
+		if err := httpx.Decode(c, &in); err != nil {
+			return err
+		}
+		return h.service.EditLink(c.Request.Context(), id, linkID, in)
+	})
+}
+
+func (h *AdminHandler) DeleteLink(c *gin.Context) {
+	h.withProject(c, func(id int64) error {
+		linkID, err := httpx.ParamID(c, "linkId")
+		if err != nil {
+			return err
+		}
+		return h.service.DeleteLink(c.Request.Context(), id, linkID)
+	})
+}
+
 // withProject lee el :id, ejecuta la escritura y responde el detalle actualizado.
 func (h *AdminHandler) withProject(c *gin.Context, write func(id int64) error) {
 	id, err := httpx.ParamID(c, "id")
@@ -160,10 +194,10 @@ func (h *AdminHandler) withProject(c *gin.Context, write func(id int64) error) {
 }
 
 func (h *AdminHandler) respondDetail(c *gin.Context, status int, id int64) {
-	p, milestones, updates, err := h.service.Detail(c.Request.Context(), id)
+	d, err := h.service.Detail(c.Request.Context(), id)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	httpx.JSON(c, status, toAdminDetail(*p, milestones, updates))
+	httpx.JSON(c, status, toAdminDetail(d))
 }

@@ -4,6 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"backend/internal/auth"
+	"backend/internal/imagenes"
 	"backend/internal/platform/httpx"
 )
 
@@ -16,7 +17,9 @@ func NewRouter(c *Container) *gin.Engine {
 		gin.SetMode(gin.ReleaseMode)
 	}
 	r := gin.New()
-	r.Use(httpx.RequestID(), httpx.Logger(), httpx.Recover(), httpx.LimitBody(maxBody))
+	r.Use(httpx.RequestID(), httpx.Logger(), httpx.Recover(), httpx.LimitBody(maxBody, map[string]int64{
+		"/api/admin/imagenes": imagenes.MaxBytes,
+	}))
 	// El backend solo recibe tráfico de Next.js, así que no se confía en cabeceras X-Forwarded-*.
 	if err := r.SetTrustedProxies(nil); err != nil {
 		panic(err)
@@ -28,12 +31,15 @@ func NewRouter(c *Container) *gin.Engine {
 	api.GET("/team", c.Team.List)
 	api.GET("/team/slugs", c.Team.Slugs)
 	api.GET("/team/:slug", c.Team.Get)
+	api.GET("/portafolio", c.Portafolio.PublicList)
+	api.GET("/imagenes/:id", c.Imagenes.Get)
 	api.POST("/requerimientos", c.Requests.Create)
 	api.POST("/contactos", c.Formularios.CreateContacto)
 	api.POST("/sorteo/participantes", c.Formularios.CreateParticipante)
 
 	// Autenticación.
 	api.POST("/auth/login", c.Auth.Login)
+	api.POST("/auth/register", c.Auth.Register)
 	api.POST("/auth/logout", c.Auth.Logout)
 	api.POST("/auth/password/forgot", c.Auth.ForgotPassword)
 	api.POST("/auth/password/reset", c.Auth.ResetPassword)
@@ -50,6 +56,19 @@ func NewRouter(c *Container) *gin.Engine {
 	admin := api.Group("/admin", session, auth.RequireRole(auth.RoleMember, auth.RoleAdmin))
 	admin.GET("/requests", c.Requests.List)
 
+	// Contenido público del sitio: equipo y portafolio de la home.
+	admin.POST("/team", c.Team.Create)
+	admin.PUT("/team/order", c.Team.Reorder)
+	admin.PUT("/team/:slug", c.Team.Update)
+	admin.DELETE("/team/:slug", c.Team.Delete)
+
+	admin.POST("/imagenes", c.Imagenes.Upload)
+
+	admin.GET("/portafolio", c.Portafolio.AdminList)
+	admin.POST("/portafolio", c.Portafolio.Create)
+	admin.PUT("/portafolio/:id", c.Portafolio.Update)
+	admin.DELETE("/portafolio/:id", c.Portafolio.Delete)
+
 	admin.GET("/clients", c.Clients.List)
 	admin.POST("/clients", c.Clients.Create)
 	admin.GET("/clients/:id", c.Clients.Get)
@@ -63,9 +82,14 @@ func NewRouter(c *Container) *gin.Engine {
 	admin.POST("/projects/:id/milestones", c.AdminProjects.AddMilestone)
 	admin.PUT("/projects/:id/milestones/:milestoneId", c.AdminProjects.UpdateMilestone)
 	admin.DELETE("/projects/:id/milestones/:milestoneId", c.AdminProjects.DeleteMilestone)
-	admin.POST("/projects/:id/updates", c.AdminProjects.AddUpdate)
-	admin.PUT("/projects/:id/updates/:updateId", c.AdminProjects.EditUpdate)
-	admin.DELETE("/projects/:id/updates/:updateId", c.AdminProjects.DeleteUpdate)
+	// Lo que el cliente lee en su portal (comentarios y URLs) solo lo escribe un admin.
+	onlyAdmin := auth.RequireRole(auth.RoleAdmin)
+	admin.POST("/projects/:id/updates", onlyAdmin, c.AdminProjects.AddUpdate)
+	admin.PUT("/projects/:id/updates/:updateId", onlyAdmin, c.AdminProjects.EditUpdate)
+	admin.DELETE("/projects/:id/updates/:updateId", onlyAdmin, c.AdminProjects.DeleteUpdate)
+	admin.POST("/projects/:id/links", onlyAdmin, c.AdminProjects.AddLink)
+	admin.PUT("/projects/:id/links/:linkId", onlyAdmin, c.AdminProjects.EditLink)
+	admin.DELETE("/projects/:id/links/:linkId", onlyAdmin, c.AdminProjects.DeleteLink)
 
 	// Cuentas: solo administradores.
 	users := api.Group("/admin/users", session, auth.RequireRole(auth.RoleAdmin))

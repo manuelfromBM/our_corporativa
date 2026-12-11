@@ -13,10 +13,11 @@ type Handler struct {
 	service *Service
 	// secureCookie es false solo en desarrollo, donde no hay https.
 	secureCookie bool
+	registrar    Registrar
 }
 
-func NewHandler(service *Service, secureCookie bool) *Handler {
-	return &Handler{service: service, secureCookie: secureCookie}
+func NewHandler(service *Service, secureCookie bool, registrar Registrar) *Handler {
+	return &Handler{service: service, secureCookie: secureCookie, registrar: registrar}
 }
 
 func (h *Handler) Login(c *gin.Context) {

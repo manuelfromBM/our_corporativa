@@ -8,7 +8,9 @@ import (
 	"backend/internal/clients"
 	"backend/internal/config"
 	"backend/internal/formularios"
+	"backend/internal/imagenes"
 	"backend/internal/platform/mail"
+	"backend/internal/portfolio"
 	"backend/internal/projects"
 	"backend/internal/requests"
 	"backend/internal/team"
@@ -24,6 +26,8 @@ type Container struct {
 	Accounts       *accounts.Handler
 	Clients        *clients.Handler
 	Formularios    *formularios.Handler
+	Imagenes       *imagenes.Handler
+	Portafolio     *portfolio.Handler
 	PortalProjects *projects.PortalHandler
 	AdminProjects  *projects.AdminHandler
 	Requests       *requests.Handler
@@ -46,10 +50,12 @@ func NewContainer(db *sql.DB, cfg config.Config) *Container {
 		AuthService:     authService,
 		AccountsService: accountsService,
 
-		Auth:           auth.NewHandler(authService, cfg.Production()),
+		Auth:           auth.NewHandler(authService, cfg.Production(), accountsService),
 		Accounts:       accounts.NewHandler(accountsService),
 		Clients:        clients.NewHandler(clientsService),
 		Formularios:    formularios.NewHandler(formulariosService),
+		Imagenes:       imagenes.NewHandler(db),
+		Portafolio:     portfolio.NewHandler(portfolio.NewService(portfolio.NewRepository(db))),
 		PortalProjects: projects.NewPortalHandler(projectsService),
 		AdminProjects:  projects.NewAdminHandler(projectsService),
 		Requests:       requests.NewHandler(requestsService),

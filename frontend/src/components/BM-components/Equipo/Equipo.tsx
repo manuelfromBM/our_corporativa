@@ -1,13 +1,20 @@
 import Image from "next/image";
 import Link from "next/link";
 import styles from "./Equipo.module.css";
-import { team } from "../Nosotros/Nosotros.team";
+import { team as equipoRespaldo } from "../Nosotros/Nosotros.team";
+import { getEquipoPublico } from "@/lib/contenidoApi";
 
 /*
  * El equipo como componentes de una placa: un bus de datos recorre la
  * sección y, al pasar por cada conexión, enciende el nodo de esa persona.
  */
-export default function EquipoSection() {
+export default async function EquipoSection() {
+  const desdeBackend = await getEquipoPublico();
+  // Si el backend no responde se usa la lista fija, para no dejar la home sin equipo.
+  const team = desdeBackend
+    ? desdeBackend.map((m) => ({ slug: m.slug, name: m.name, img: m.img, alt: m.alt, role: m.badge ? `${m.badge} - ${m.role}` : m.role }))
+    : equipoRespaldo;
+
   return (
     <section id="equipo" className={styles.section}>
       <div className={styles.container}>

@@ -1,0 +1,232 @@
+PORTAL DE CLIENTES: RESUMEN DE CAMBIOS
+Fecha: 2026-12-10
+
+======================================================================
+1. QUÉ SE HIZO
+======================================================================
+
+- Los clientes pueden registrarse y entrar desde la home, con un login aparte
+  del login del equipo.
+- Después de entrar, el cliente ve sus proyectos con:
+    * estado, avance y fecha de entrega
+    * la lista de URLs del proyecto
+    * los comentarios u observaciones que le dejó el equipo
+- Solo los usuarios con rol "admin" pueden escribir comentarios y URLs.
+  Los "integrante" pueden ver los proyectos, pero no escribir en ellos.
+- La recuperación de contraseña de los clientes usa el mismo sistema que ya
+  usaba el equipo.
+
+
+======================================================================
+2. PENDIENTE / PARA PROBAR
+======================================================================
+
+[ ] Reiniciar el backend (levantar.command). El que estaba corriendo era la
+    versión anterior: no tiene las rutas nuevas y por eso aparecía el error
+    "links undefined".
+[ ] Al reiniciar se aplica en la base del .env la migración
+    0007_proyecto_enlaces, que crea la tabla de URLs.
+    Ojo: también se aplican 0005 y 0006 (portafolio e imágenes) si todavía
+    no estaban aplicadas.
+[ ] Correr los tests del backend. Necesitan Postgres y TEST_DATABASE_URL.
+    No se pudieron correr porque Docker estaba apagado.
+      cd backend && TEST_DATABASE_URL=postgres://... go test ./...
+[ ] La cuenta de jose.maceirasj@gmail.com NO se creó. Hay dos formas de
+    crearla:
+      a) Que José se registre él mismo en /registro.
+      b) Crearla con el comando, desde backend/:
+         go run ./cmd/crear-cliente -correo jose.maceirasj@gmail.com -nombre "José Maceiras"
+         (deja la contraseña en backend/credenciales_clientes.txt)
+    Después, créale un proyecto en /admin/clientes. Si no tiene proyecto, su
+    portal aparece vacío.
+[ ] Nada de esto tiene commit todavía.
+
+
+======================================================================
+3. CÓMO SE USA
+======================================================================
+
+CLIENTE
+  1. En la home, el ícono de usuario del navbar (junto a "Contáctanos")
+     lleva a /acceso. En celular está dentro del menú como
+     "Acceso clientes".
+  2. Si no tiene cuenta, se registra en /registro con nombre, correo y
+     contraseña (mínimo 12 caracteres). Queda con la sesión abierta y entra
+     directo a /portal.
+  3. Si olvida la contraseña: /acceso > "¿Olvidaste tu contraseña?". Recibe
+     un correo con un enlace a /restablecer-contrasena.
+
+ADMIN
+  1. Entra por /login-bm-327, como siempre.
+  2. En /admin aparece el botón "Proyectos de clientes". Solo lo ven los
+     admin.
+  3. En /admin/clientes puede:
+       - crear un cliente
+       - crear un proyecto para un cliente (los que se registraron solos ya
+         aparecen en la lista)
+       - entrar a un proyecto ("URLs y comentarios")
+  4. Dentro de /admin/clientes/[id] puede:
+       - agregar o eliminar URLs (solo se aceptan http:// o https://)
+       - publicar o eliminar comentarios. Con "Visible para el cliente"
+         desmarcado, el comentario queda como interno y el cliente no lo ve.
+
+
+======================================================================
+4. BACKEND (Go) - ARCHIVOS
+======================================================================
+
+NUEVOS
+  backend/internal/platform/database/migrations/0007_proyecto_enlaces.up.sql
+      Tabla proyecto_enlaces (id, proyecto_id, titulo, url, posicion,
+      creado_en). Se borra en cascada junto con el proyecto.
+
+  backend/internal/projects/links.go
+      Tipo Link, la validación de URL (solo http/https, nada de
+      javascript:), el servicio y el repositorio para crear, editar y
+      eliminar URLs.
+
+  backend/internal/auth/register.go
+      - Service.Register: valida la contraseña, aplica un tope global de
+        30 registros por hora, crea la cuenta y abre la sesión.
+      - Handler.Register: POST /api/auth/register; deja la cookie de
+        sesión puesta.
+      - Interfaz Registrar, para evitar que auth dependa de accounts.
+
+  backend/internal/accounts/register.go
+      RegisterClient: en una sola transacción crea el usuario (rol
+      cliente), su registro en "clientes" y el vínculo en
+      cliente_usuarios. Si el correo ya existe responde 409.
+
+  backend/cmd/crear-cliente/main.go
+      Comando para crear un cliente y su cuenta con una contraseña
+      aleatoria (mismo estilo que cmd/crear-equipo). Escribe la contraseña
+      en credenciales_clientes.txt con permisos 0600.
+
+MODIFICADOS
+  backend/internal/projects/types.go
+      Nuevo struct Detail (proyecto + hitos + avances + enlaces).
+  backend/internal/projects/service.go
+      Detail y PortalDetail devuelven *Detail; se agregó un helper común
+      detail().
+  backend/internal/projects/dto_admin.go / dto_portal.go
+      Agregan "links" a la respuesta del proyecto.
+  backend/internal/projects/handler_admin.go
+      Handlers AddLink, EditLink y DeleteLink.
+  backend/internal/projects/handler_portal.go
+      Usa el nuevo Detail.
+  backend/internal/auth/handler.go
+      NewHandler recibe ahora un Registrar.
+  backend/internal/server/container.go
+      Le pasa accountsService a auth.NewHandler.
+  backend/internal/server/router.go
+      - Nueva ruta POST /api/auth/register (pública).
+      - Escritura de comentarios (/updates) y URLs (/links) solo para
+        admin (middleware onlyAdmin).
+  backend/internal/server/router_test.go
+      Tests nuevos:
+        - TestProjectLinksAndCommentsAreAdminOnly
+        - TestClientSelfRegistration
+
+RUTAS NUEVAS O CAMBIADAS
+  POST   /api/auth/register                        público
+  POST   /api/admin/projects/:id/links             solo admin
+  PUT    /api/admin/projects/:id/links/:linkId     solo admin
+  DELETE /api/admin/projects/:id/links/:linkId     solo admin
+  POST   /api/admin/projects/:id/updates           ahora solo admin (antes también integrante)
+  PUT    /api/admin/projects/:id/updates/:updateId ahora solo admin
+  DELETE /api/admin/projects/:id/updates/:updateId ahora solo admin
+  GET    /api/portal/projects/:id                  ahora incluye "links"
+
+
+======================================================================
+5. FRONTEND (Next.js) - ARCHIVOS
+======================================================================
+
+PÁGINAS NUEVAS
+  src/app/acceso/page.tsx            Login de clientes (si ya hay sesión, redirige según el rol)
+  src/app/registro/page.tsx          Registro de clientes
+  src/app/portal/layout.tsx          Layout del portal (sin navbar)
+  src/app/portal/page.tsx            Portal del cliente
+  src/app/portal/acciones.ts         Cerrar sesión del cliente (vuelve a /acceso)
+  src/app/activar-cuenta/page.tsx    Destino del correo de invitación (antes no existía y el enlace daba 404)
+  src/app/admin/clientes/page.tsx    Lista de proyectos de clientes + crear cliente o proyecto (solo admin)
+  src/app/admin/clientes/[id]/page.tsx  URLs y comentarios de un proyecto (solo admin)
+  src/app/admin/clientes/acciones.ts    Server actions (crear o eliminar URLs, comentarios, clientes y proyectos)
+  src/app/api/auth/register/route.ts    Proxy al backend que reenvía la cookie de sesión
+
+COMPONENTES NUEVOS
+  src/components/Cliente-components/MarcaBM.tsx                    Logo de BM Code Lab
+  src/components/Cliente-components/FormularioAccesoCliente.tsx    Formulario del login de clientes
+  src/components/Cliente-components/FormularioRegistroCliente.tsx  Formulario de registro
+  src/components/Cliente-components/AuthCliente.module.css         Estilos de login y registro
+  src/components/Portal-components/PortalCliente.tsx               Vista del portal
+  src/components/Portal-components/Portal.module.css
+  src/components/Admin-components/PanelProyectosClientes.tsx       Panel admin: lista + formularios
+  src/components/Admin-components/DetalleProyectoCliente.tsx       Panel admin: URLs + comentarios
+
+LIBRERÍAS NUEVAS
+  src/lib/proyectosClientes.ts
+      Tipos, etiquetas de estado y formatearFecha. Se puede usar desde
+      componentes "use client".
+  src/lib/proyectosClientesApi.ts
+      Lecturas al backend con la sesión. Solo servidor, porque usa
+      next/headers. (Mezclar las dos cosas en un archivo era lo que
+      causaba el error "Ecmascript file had an error".)
+
+MODIFICADOS
+  src/lib/sesionAdmin.ts
+      Nuevas funciones requerirAdmin(), requerirCliente() e
+      inicioSegunRol().
+  src/components/BM-components/Navbar/Navbar.tsx + Navbar.module.css
+      Ícono de usuario (lucide CircleUserRound) que lleva a /acceso.
+  src/app/admin/page.tsx
+      Botón "Proyectos de clientes", visible solo para admin.
+  src/app/login-bm-327/page.tsx
+      Si ya hay sesión, redirige según el rol (cliente a /portal, equipo
+      a /admin).
+  src/components/Admin-components/FormularioLogin.tsx
+      Después del login redirige según el rol.
+  src/components/Admin-components/FormularioRecuperar.tsx / FormularioRestablecer.tsx
+      "Volver al acceso" ahora lleva a /acceso en lugar de /login-bm-327,
+      para no mostrarle la URL oculta del equipo a los clientes. /acceso
+      sirve para ambos roles.
+
+OTROS
+  .gitignore: se agregó credenciales_clientes.txt
+
+
+======================================================================
+6. DECISIONES Y RIESGOS A TENER EN CUENTA
+======================================================================
+
+- Los "comentarios" reutilizan la tabla existente proyecto_avances
+  (título + texto + visible_al_cliente). No se creó una tabla nueva.
+- Todas las URLs de un proyecto son visibles para su cliente.
+- El registro NO verifica el correo. Alguien podría registrarse con un
+  correo ajeno. Esa persona solo vería los proyectos que un admin le
+  asigne, así que conviene no asignar proyectos a clientes que no se
+  reconozcan.
+  Mejora posible: enviar un correo de confirmación antes de activar la
+  cuenta.
+- El registro revela si un correo ya tiene cuenta (responde "ya existe una
+  cuenta con ese correo"). Es lo normal en un registro, pero queda
+  anotado.
+- El tope de registros es global (30 por hora), porque el backend solo ve
+  la IP de Next.js.
+- Cada registro crea automáticamente un "cliente" con el nombre de la
+  persona. Si después varias personas deben ver los mismos proyectos (por
+  ejemplo, una empresa), habrá que poder asociar varias cuentas a un mismo
+  cliente desde el panel. La API ya lo permite
+  (PUT /api/admin/users/:id/clients), pero falta la pantalla.
+
+
+======================================================================
+7. IDEAS PARA LO QUE SIGUE
+======================================================================
+
+- Pantalla admin para ver las cuentas de clientes y asociarlas a clientes.
+- Confirmación de correo en el registro.
+- Editar URLs y comentarios desde el panel (hoy solo se crean o eliminan;
+  la API ya soporta editar).
+- Avisar al cliente por correo cuando se publica un comentario nuevo.
+- Mostrar los hitos del proyecto en el portal (la API ya los devuelve).

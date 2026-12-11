@@ -56,6 +56,7 @@ frontend/src/generated/prisma
 
 # contraseñas generadas por backend/cmd/crear-equipo
 credenciales_equipo.txt
+credenciales_clientes.txt
 
 # backend que yo hago a mano
 backend_go/

@@ -490,3 +490,221 @@ func TestNewRequestNotifiesTeam(t *testing.T) {
 		t.Fatal("el nombre debe ir escapado en el HTML")
 	}
 }
+
+func TestPortafolioCRUD(t *testing.T) {
+	a := newApp(t)
+	anon := a.anon()
+	admin := a.login(adminEmail, adminPassword)
+
+	// La migración trae los proyectos que estaban en el frontend.
+	if raw := anon.raw(http.StatusOK, "GET", "/api/portafolio", nil); !strings.Contains(raw, `"krona"`) {
+		t.Fatalf("faltan los proyectos iniciales: %s", raw)
+	}
+	anon.raw(http.StatusUnauthorized, "POST", "/api/admin/portafolio", map[string]any{})
+
+	nuevo := map[string]any{
+		"slug": "demo", "titulo": "Demo", "url": "https://demo.cl", "desc": "Un sitio",
+		"tags": []string{"Next.js", " ", "Go"}, "visible": false, "posicion": 5,
+	}
+	res := admin.want(http.StatusCreated, "POST", "/api/admin/portafolio", nuevo)
+	id := int64(res["id"].(float64))
+	if tags := res["tags"].([]any); len(tags) != 2 {
+		t.Fatalf("las etiquetas vacías deben descartarse: %v", tags)
+	}
+	admin.want(http.StatusConflict, "POST", "/api/admin/portafolio", nuevo)
+
+	// Oculto: no aparece en la home, sí en el panel.
+	if strings.Contains(anon.raw(http.StatusOK, "GET", "/api/portafolio", nil), `"demo"`) {
+		t.Fatal("un proyecto oculto no debe salir en la home")
+	}
+	if !strings.Contains(admin.raw(http.StatusOK, "GET", "/api/admin/portafolio", nil), `"demo"`) {
+		t.Fatal("el panel debe ver los proyectos ocultos")
+	}
+
+	nuevo["url"] = "javascript:alert(1)"
+	admin.want(http.StatusBadRequest, "PUT", fmt.Sprintf("/api/admin/portafolio/%d", id), nuevo)
+	nuevo["url"], nuevo["visible"] = "/krona", true
+	admin.want(http.StatusOK, "PUT", fmt.Sprintf("/api/admin/portafolio/%d", id), nuevo)
+	if !strings.Contains(anon.raw(http.StatusOK, "GET", "/api/portafolio", nil), `"demo"`) {
+		t.Fatal("al hacerlo visible debe salir en la home")
+	}
+
+	admin.raw(http.StatusNoContent, "DELETE", fmt.Sprintf("/api/admin/portafolio/%d", id), nil)
+	admin.raw(http.StatusNotFound, "DELETE", fmt.Sprintf("/api/admin/portafolio/%d", id), nil)
+}
+
+func TestTeamCRUD(t *testing.T) {
+	a := newApp(t)
+	anon := a.anon()
+	admin := a.login(adminEmail, adminPassword)
+	anon.raw(http.StatusUnauthorized, "POST", "/api/admin/team", map[string]any{})
+
+	m := map[string]any{
+		"slug": "ana", "name": "Ana Pérez", "role": "Frontend", "img": "/BM-imagenes/ana.png", "badge": "Integrante",
+		"tech": map[string]any{
+			"bio": "Bio", "skills": []string{"React", ""}, "tools": []string{"Git"},
+			"stats":     []map[string]string{{"value": "2+", "label": "años"}},
+			"libraries": []map[string]any{{"category": "UI", "items": []string{"Tailwind"}}},
+		},
+		"biz": map[string]any{"bio": "Negocio", "cards": []map[string]string{{"icon": "code", "title": "Web", "desc": "Sitios"}}},
+	}
+	res := admin.want(http.StatusCreated, "POST", "/api/admin/team", m)
+	if res["initials"] != "AP" || res["alt"] != "Foto de Ana Pérez" {
+		t.Fatalf("faltan los valores por defecto: %v", res)
+	}
+	admin.want(http.StatusConflict, "POST", "/api/admin/team", m)
+
+	// Editar reemplaza las listas y permite cambiar el slug.
+	m["slug"] = "ana-perez"
+	m["tech"].(map[string]any)["skills"] = []string{"Vue"}
+	admin.want(http.StatusOK, "PUT", "/api/admin/team/ana", m)
+	anon.raw(http.StatusNotFound, "GET", "/api/team/ana", nil)
+	got := anon.want(http.StatusOK, "GET", "/api/team/ana-perez", nil)
+	if skills := got["tech"].(map[string]any)["skills"].([]any); len(skills) != 1 || skills[0] != "Vue" {
+		t.Fatalf("las habilidades no se reemplazaron: %v", skills)
+	}
+
+	// Cambiar a un slug que ya existe choca.
+	m["slug"] = "manuel"
+	admin.want(http.StatusConflict, "PUT", "/api/admin/team/ana-perez", m)
+
+	admin.raw(http.StatusNoContent, "PUT", "/api/admin/team/order", map[string]any{"slugs": []string{"ana-perez", "manuel"}})
+	if slugs := anon.raw(http.StatusOK, "GET", "/api/team/slugs", nil); !strings.HasPrefix(slugs, `["ana-perez","manuel"`) {
+		t.Fatalf("el orden no se guardó: %s", slugs)
+	}
+
+	admin.raw(http.StatusNoContent, "DELETE", "/api/admin/team/ana-perez", nil)
+	anon.raw(http.StatusNotFound, "GET", "/api/team/ana-perez", nil)
+}
+
+func TestImagenes(t *testing.T) {
+	a := newApp(t)
+	admin := a.login(adminEmail, adminPassword)
+
+	// PNG mínimo: basta la firma para que se detecte el tipo.
+	png := append([]byte("\x89PNG\r\n\x1a\n"), bytes.Repeat([]byte{0}, 400<<10)...) // más grande que el límite general
+	subir := func(c *client, cuerpo []byte) *http.Response {
+		req, _ := http.NewRequest("POST", a.url+"/api/admin/imagenes", bytes.NewReader(cuerpo))
+		res, err := c.http.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+
+	if res := subir(a.anon(), png); res.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("sin sesión: llegó %d", res.StatusCode)
+	}
+	if res := subir(admin, []byte(`<svg onload="alert(1)"></svg>`)); res.StatusCode != http.StatusBadRequest {
+		t.Fatalf("un SVG debe rechazarse: llegó %d", res.StatusCode)
+	}
+	if res := subir(admin, append(png, make([]byte, 5<<20)...)); res.StatusCode != http.StatusBadRequest {
+		t.Fatalf("más de 4 MB debe rechazarse: llegó %d", res.StatusCode)
+	}
+
+	res := subir(admin, png)
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("subida: llegó %d", res.StatusCode)
+	}
+	var out struct{ URL string }
+	json.NewDecoder(res.Body).Decode(&out)
+	res.Body.Close()
+
+	get, err := http.Get(a.url + out.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer get.Body.Close()
+	if get.StatusCode != http.StatusOK || get.Header.Get("Content-Type") != "image/png" {
+		t.Fatalf("al leerla: %d %s", get.StatusCode, get.Header.Get("Content-Type"))
+	}
+	a.anon().raw(http.StatusNotFound, "GET", "/api/imagenes/99999", nil)
+}
+
+func TestProjectLinksAndCommentsAreAdminOnly(t *testing.T) {
+	a := newApp(t)
+	admin := a.login(adminEmail, adminPassword)
+	acme := int64(admin.want(http.StatusCreated, "POST", "/api/admin/clients", map[string]any{"name": "Acme"})["id"].(float64))
+	owner, _ := a.invite(admin, "acme@test.cl", "cliente", acme)
+	member, _ := a.invite(admin, "dev@test.cl", "integrante")
+
+	p := admin.want(http.StatusCreated, "POST", "/api/admin/projects", map[string]any{"client_id": acme, "name": "Sitio"})
+	path := fmt.Sprintf("/api/admin/projects/%d", int(p["id"].(float64)))
+	portal := fmt.Sprintf("/api/portal/projects/%d", int(p["id"].(float64)))
+
+	// Un integrante ve el proyecto, pero no escribe comentarios ni URLs.
+	member.want(http.StatusOK, "GET", path, nil)
+	member.want(http.StatusForbidden, "POST", path+"/updates", map[string]any{"title": "x", "visible_to_client": true})
+	member.want(http.StatusForbidden, "POST", path+"/links", map[string]any{"title": "x", "url": "https://x.cl"})
+	owner.want(http.StatusForbidden, "POST", path+"/links", map[string]any{"title": "x", "url": "https://x.cl"})
+
+	admin.want(http.StatusBadRequest, "POST", path+"/links", map[string]any{"title": "Malo", "url": "javascript:alert(1)"})
+	admin.want(http.StatusBadRequest, "POST", path+"/links", map[string]any{"title": "", "url": "https://x.cl"})
+	admin.want(http.StatusNotFound, "POST", "/api/admin/projects/99999/links", map[string]any{"title": "x", "url": "https://x.cl"})
+	d := admin.want(http.StatusOK, "POST", path+"/links", map[string]any{"title": "Staging", "url": "https://staging.acme.cl"})
+	admin.want(http.StatusOK, "POST", path+"/links", map[string]any{"title": "Figma", "url": "https://figma.com/file/abc"})
+	admin.want(http.StatusOK, "POST", path+"/updates", map[string]any{"title": "Revisión", "body": "Falta el logo", "visible_to_client": true})
+
+	body := owner.raw(http.StatusOK, "GET", portal, nil)
+	for _, want := range []string{"https://staging.acme.cl", "Figma", "Falta el logo"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("el portal no muestra %q: %s", want, body)
+		}
+	}
+
+	link := int(d["links"].([]any)[0].(map[string]any)["id"].(float64))
+	admin.want(http.StatusOK, "PUT", fmt.Sprintf("%s/links/%d", path, link), map[string]any{"title": "Staging", "url": "https://beta.acme.cl"})
+	admin.want(http.StatusOK, "DELETE", fmt.Sprintf("%s/links/%d", path, link), nil)
+	admin.want(http.StatusNotFound, "DELETE", fmt.Sprintf("%s/links/%d", path, link), nil)
+	if body := owner.raw(http.StatusOK, "GET", portal, nil); strings.Contains(body, "acme.cl") {
+		t.Fatalf("el enlace borrado sigue en el portal: %s", body)
+	}
+}
+
+func TestClientSelfRegistration(t *testing.T) {
+	a := newApp(t)
+	anon := a.anon()
+	reg := map[string]any{"name": "José Pérez", "email": " Jose@Test.cl ", "password": "corta"}
+	anon.want(http.StatusBadRequest, "POST", "/api/auth/register", reg)
+	reg["password"] = userPassword
+	reg["email"] = "no-es-correo"
+	anon.want(http.StatusBadRequest, "POST", "/api/auth/register", reg)
+	reg["email"] = " Jose@Test.cl "
+
+	// Queda con sesión y rol cliente, sin acceso al panel.
+	user := a.anon()
+	me := user.want(http.StatusCreated, "POST", "/api/auth/register", reg)
+	if me["role"] != "cliente" || me["email"] != "jose@test.cl" {
+		t.Fatalf("cuenta mal creada: %v", me)
+	}
+	user.want(http.StatusOK, "GET", "/api/auth/me", nil)
+	user.raw(http.StatusOK, "GET", "/api/portal/projects", nil)
+	user.want(http.StatusForbidden, "GET", "/api/admin/projects", nil)
+	a.anon().want(http.StatusConflict, "POST", "/api/auth/register", reg)
+	a.login("jose@test.cl", userPassword)
+
+	// El registro deja creado su cliente: el admin le asigna un proyecto y el portal lo muestra.
+	admin := a.login(adminEmail, adminPassword)
+	var clientID any
+	for _, c := range decodeList(t, admin.raw(http.StatusOK, "GET", "/api/admin/clients", nil)) {
+		if c["email"] == "jose@test.cl" {
+			clientID = c["id"]
+		}
+	}
+	if clientID == nil {
+		t.Fatal("el registro no creó el cliente")
+	}
+	admin.want(http.StatusCreated, "POST", "/api/admin/projects", map[string]any{"client_id": clientID, "name": "Tienda de José"})
+	if list := user.raw(http.StatusOK, "GET", "/api/portal/projects", nil); !strings.Contains(list, "Tienda de José") {
+		t.Fatalf("el cliente no ve su proyecto: %s", list)
+	}
+}
+
+func decodeList(t *testing.T, raw string) []map[string]any {
+	t.Helper()
+	var out []map[string]any
+	if err := json.Unmarshal([]byte(raw), &out); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}

@@ -51,7 +51,11 @@ func insertMember(tx *sql.Tx, pos int, m Member) error {
 	if err != nil {
 		return err
 	}
+	return insertChildren(tx, id, m)
+}
 
+// insertChildren guarda las listas del perfil (experiencia, estudios, etc.) del miembro id.
+func insertChildren(tx *sql.Tx, id int64, m Member) error {
 	for i, e := range m.Tech.Experience {
 		if _, err := tx.Exec(
 			`INSERT INTO miembro_experiencias (miembro_id, empresa, cargo, periodo, descripcion, posicion) VALUES ($1, $2, $3, $4, $5, $6)`,

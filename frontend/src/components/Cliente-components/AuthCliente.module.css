@@ -1,0 +1,188 @@
+/* Acceso y registro de clientes (/acceso, /registro). Paleta del sitio (diseño black). */
+
+.pantalla {
+  --a-green: #16c47f;
+  --a-gradient: linear-gradient(135deg, #16c47f 0%, #2f6fed 100%);
+  --a-bg: #0d0f14;
+  --a-card: #11151c;
+  --a-field: #161b23;
+  --a-line: #2a3140;
+  --a-text: #f3f5f8;
+  --a-text-2: #c7cddb;
+  --a-muted: #9aa3b2;
+  --a-red: #ff7b7b;
+
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 2.5rem 16px;
+  background:
+    radial-gradient(600px 400px at 15% 0%, rgba(22, 196, 127, 0.12), transparent 70%),
+    radial-gradient(600px 400px at 100% 100%, rgba(47, 111, 237, 0.12), transparent 70%),
+    var(--a-bg);
+  color: var(--a-text);
+}
+
+.caja {
+  display: grid;
+  justify-items: center;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 420px;
+}
+
+/* ── LOGO ── */
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--a-text);
+  text-decoration: none;
+}
+
+.marca:hover { color: var(--a-text); }
+
+.marcaBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--a-card);
+  border: 1px solid var(--a-line);
+  box-shadow: 0 6px 18px rgba(22, 196, 127, 0.25);
+}
+
+.marcaResalte {
+  background: var(--a-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── TARJETA ── */
+.tarjeta {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  padding: 2rem 1.75rem;
+  border: 1px solid var(--a-line);
+  border-radius: 18px;
+  background: var(--a-card);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.etiqueta {
+  justify-self: start;
+  padding: 0.3rem 0.9rem;
+  border: 1px solid rgba(22, 196, 127, 0.3);
+  border-radius: 999px;
+  background: rgba(22, 196, 127, 0.08);
+  color: var(--a-green);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.texto {
+  margin: -0.5rem 0 0;
+  color: var(--a-text-2);
+  font-size: 0.92rem;
+}
+
+.campo {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--a-text-2);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--a-line);
+  border-radius: 10px;
+  background: var(--a-field);
+  color: var(--a-text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--a-green);
+  box-shadow: 0 0 0 3px rgba(22, 196, 127, 0.2);
+}
+
+.ayuda {
+  color: var(--a-muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+.enlaceChico {
+  justify-self: end;
+  margin-top: -0.5rem;
+  color: var(--a-muted);
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+
+.enlaceChico:hover { color: var(--a-green); }
+
+.error {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid rgba(255, 123, 123, 0.35);
+  border-radius: 10px;
+  background: rgba(255, 123, 123, 0.08);
+  color: var(--a-red);
+  font-size: 0.85rem;
+}
+
+.boton {
+  padding: 0.85rem 1rem;
+  border: none;
+  border-radius: 10px;
+  background: var(--a-gradient);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(22, 196, 127, 0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.boton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(22, 196, 127, 0.35);
+}
+
+.boton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.pie {
+  margin: 0;
+  color: var(--a-muted);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.pie a {
+  color: var(--a-green);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pie a:hover { text-decoration: underline; }

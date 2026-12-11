@@ -8,6 +8,7 @@ import NosotrosSection from '@/components/BM-components/Nosotros/Nosotros'
 import EquipoSection from '@/components/BM-components/Equipo/Equipo'
 import SeccionAsesoramiento from "@/components/BM-components/Asesoramiento/Asesoramiento";
 import type { Metadata } from "next";
+import ProyectosSection from '@/components/BM-components/Proyectos/Proyectos';
 
 export const metadata: Metadata = {
   title: { absolute: 'BM Code Lab — Desarrollo web y consultoría tecnológica' },
@@ -20,9 +21,11 @@ export default function Home() {
     <>
       <HeroBranch />
       <Servicios />
+      <ProyectosSection/>
       <SeccionAsesoramiento />
       {/* <NosotrosSection /> */}
       <EquipoSection />
+      
       <AppPromo />
       {/* <PosteateSection /> */}
       <SeccionContacto />

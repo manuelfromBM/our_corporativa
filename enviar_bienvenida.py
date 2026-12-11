@@ -39,10 +39,11 @@ TEMPLATE = ROOT / "correo_bienvenida.html"
 ENV_FILE = ROOT / ".env.correo"
 DEFAULT_TO = [
     "zirariel327@gmail.com",
+    "pigromev@gmail.com",
     "cr.sanmartino.react@gmail.com",
     "ariel.bm.enterprise@gmail.com",
     "bastian.bm.enterprise@gmail.com",
-    "byronsalga345@gmail.com",
+    # "byronsalga345@gmail.com",
 ]
 
 
@@ -57,8 +58,8 @@ def next_business_day() -> str:
 # Datos del correo (los mismos campos que el formulario del editor)
 # ============================================================
 DATOS = {
-    "clientContact": "Camila Rojas",
-    "clientCompany": "Empresa Ejemplo SpA",
+    "clientContact": "Valentina Pigrome",
+    "clientCompany": "Mundo Huella",
     "projectName": "Sitio web corporativo",
     "kickoffDate": next_business_day(),      # formato AAAA-MM-DD
     "kickoffTime": "10:00",

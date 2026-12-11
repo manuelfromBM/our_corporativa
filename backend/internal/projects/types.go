@@ -58,6 +58,14 @@ type Update struct {
 	CreatedAt       string
 }
 
+// Detail es un proyecto con todo lo que cuelga de él.
+type Detail struct {
+	Project    Project
+	Milestones []Milestone
+	Updates    []Update
+	Links      []Link
+}
+
 // ProjectInput son los campos que edita el equipo. El estado cambia solo con SetStatus.
 type ProjectInput struct {
 	ClientID      int64   `json:"client_id"`

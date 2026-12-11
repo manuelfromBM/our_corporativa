@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import type { TeamMember } from "./ProfileTeamData";
 import styles from "./ProfileTeam.module.css";
 
-const ICON_MAP: Record<string, string> = {
+export const ICON_MAP: Record<string, string> = {
   rocket: "🚀",
   "shield-check": "🛡️",
   brain: "🧠",

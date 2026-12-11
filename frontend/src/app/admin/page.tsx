@@ -23,6 +23,17 @@ export default async function AdminPage() {
                 <Link href="/admin/solicitudes" className={styles.boton}>
                     Ver solicitudes
                 </Link>
+                <Link href="/admin/proyectos" className={styles.botonSecundario}>
+                    Editar proyectos
+                </Link>
+                <Link href="/admin/equipo" className={styles.botonSecundario}>
+                    Editar equipo
+                </Link>
+                {usuario.role === "admin" && (
+                    <Link href="/admin/clientes" className={styles.botonSecundario}>
+                        Proyectos de clientes
+                    </Link>
+                )}
                 <form action={cerrarSesion}>
                     <button type="submit" className={styles.botonSecundario}>
                         Cerrar sesión

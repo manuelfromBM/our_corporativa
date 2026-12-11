@@ -37,10 +37,10 @@ func (h *PortalHandler) Get(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	p, milestones, updates, err := h.service.PortalDetail(c.Request.Context(), auth.CurrentUser(c).ID, id)
+	d, err := h.service.PortalDetail(c.Request.Context(), auth.CurrentUser(c).ID, id)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	httpx.JSON(c, http.StatusOK, toPortalDetail(*p, milestones, updates))
+	httpx.JSON(c, http.StatusOK, toPortalDetail(d))
 }

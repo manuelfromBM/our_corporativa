@@ -42,6 +42,13 @@ type adminDetail struct {
 	adminProject
 	Milestones []adminMilestone `json:"milestones"`
 	Updates    []adminUpdate    `json:"updates"`
+	Links      []adminLink      `json:"links"`
+}
+
+type adminLink struct {
+	ID    int64  `json:"id"`
+	Title string `json:"title"`
+	URL   string `json:"url"`
 }
 
 func toAdminProject(p Project) adminProject {
@@ -63,11 +70,16 @@ func toAdminProject(p Project) adminProject {
 	}
 }
 
-func toAdminDetail(p Project, milestones []Milestone, updates []Update) adminDetail {
+func toAdminDetail(src *Detail) adminDetail {
+	p, milestones, updates := src.Project, src.Milestones, src.Updates
 	d := adminDetail{
 		adminProject: toAdminProject(p),
 		Milestones:   make([]adminMilestone, 0, len(milestones)),
 		Updates:      make([]adminUpdate, 0, len(updates)),
+		Links:        make([]adminLink, 0, len(src.Links)),
+	}
+	for _, l := range src.Links {
+		d.Links = append(d.Links, adminLink{ID: l.ID, Title: l.Title, URL: l.URL})
 	}
 	for _, m := range milestones {
 		d.Milestones = append(d.Milestones, adminMilestone{

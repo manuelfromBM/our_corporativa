@@ -78,7 +78,7 @@ export default function FormularioRestablecer({ token }: { token: string }) {
                         type="button"
                         className={styles.boton}
                         onClick={() => {
-                            router.replace("/login-bm-327");
+                            router.replace("/acceso");
                             router.refresh();
                         }}
                     >
