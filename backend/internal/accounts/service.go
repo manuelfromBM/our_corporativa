@@ -70,6 +70,9 @@ func (s *Service) Invite(ctx context.Context, in CreateInput) (*CreateResult, er
 	if len(in.ClientIDs) > 0 && in.Role != auth.RoleClient {
 		return nil, httpx.Invalid("solo las cuentas de cliente se asocian a clientes")
 	}
+	if in.MemberSlug != "" && in.Role == auth.RoleClient {
+		return nil, httpx.Invalid("una cuenta de cliente no tiene perfil en el equipo")
+	}
 
 	id, err := s.repo.create(ctx, in, "")
 	if err != nil {
@@ -124,7 +127,7 @@ func (s *Service) Update(ctx context.Context, actorID, id int64, in UpdateInput)
 		return nil, err
 	}
 
-	name, role, active := account.Name, account.Role, account.Active
+	name, role, active, memberSlug := account.Name, account.Role, account.Active, account.MemberSlug
 	if in.Name != nil {
 		if name = strings.TrimSpace(*in.Name); name == "" {
 			return nil, httpx.Invalid("falta el nombre")
@@ -139,6 +142,12 @@ func (s *Service) Update(ctx context.Context, actorID, id int64, in UpdateInput)
 	if in.Active != nil {
 		active = *in.Active
 	}
+	if in.MemberSlug != nil {
+		memberSlug = strings.TrimSpace(*in.MemberSlug)
+	}
+	if role == auth.RoleClient && memberSlug != "" {
+		return nil, httpx.Invalid("una cuenta de cliente no tiene perfil en el equipo")
+	}
 	if actorID == id && (role != account.Role || !active) {
 		return nil, httpx.Forbidden("no puedes cambiar tu propio rol ni desactivar tu cuenta")
 	}
@@ -146,7 +155,7 @@ func (s *Service) Update(ctx context.Context, actorID, id int64, in UpdateInput)
 		return nil, httpx.Invalid("primero quita los clientes asociados a la cuenta")
 	}
 
-	if err := s.repo.update(ctx, id, name, role, active); err != nil {
+	if err := s.repo.update(ctx, id, name, role, active, memberSlug); err != nil {
 		return nil, err
 	}
 	if !active {
@@ -174,7 +183,7 @@ func (s *Service) SetClients(ctx context.Context, id int64, clientIDs []int64) (
 
 func validateRole(role string) error {
 	switch role {
-	case auth.RoleClient, auth.RoleMember, auth.RoleAdmin:
+	case auth.RoleClient, auth.RoleDeveloper, auth.RolePartner, auth.RoleAdmin:
 		return nil
 	}
 	return httpx.Invalid("el rol no es válido")

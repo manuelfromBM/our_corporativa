@@ -10,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"backend/internal/auth"
 	"backend/internal/platform/database"
 	"backend/internal/platform/httpx"
 )
@@ -225,13 +226,24 @@ func (h *Handler) Create(c *gin.Context) {
 	httpx.JSON(c, http.StatusCreated, out)
 }
 
+// Update: el admin edita cualquier perfil; socios y developers solo el suyo, y sin cambiarle el slug
+// (es la URL pública y lo que los enlaza con su cuenta).
 func (h *Handler) Update(c *gin.Context) {
+	slug := c.Param("slug")
+	user := auth.CurrentUser(c)
+	if user.Role != auth.RoleAdmin && (user.MemberSlug == "" || user.MemberSlug != slug) {
+		httpx.Fail(c, httpx.Forbidden("solo puedes editar tu propio perfil"))
+		return
+	}
 	var m Member
 	if err := httpx.Decode(c, &m); err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	out, err := h.service.Update(c.Request.Context(), c.Param("slug"), m)
+	if user.Role != auth.RoleAdmin {
+		m.Slug = slug
+	}
+	out, err := h.service.Update(c.Request.Context(), slug, m)
 	if err != nil {
 		httpx.Fail(c, err)
 		return

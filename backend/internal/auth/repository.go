@@ -23,8 +23,10 @@ func (r *Repository) credentialsByEmail(ctx context.Context, email string) (*cre
 	var c credentials
 	var hash sql.NullString
 	err := r.db.QueryRowContext(ctx,
-		`SELECT id, correo, nombre, rol, hash_contrasena, activo FROM usuarios WHERE correo = $1`, email,
-	).Scan(&c.user.ID, &c.user.Email, &c.user.Name, &c.user.Role, &hash, &c.active)
+		`SELECT u.id, u.correo, u.nombre, u.rol, COALESCE(m.slug, ''), u.hash_contrasena, u.activo
+		 FROM usuarios u LEFT JOIN miembros m ON m.id = u.miembro_id
+		 WHERE u.correo = $1`, email,
+	).Scan(&c.user.ID, &c.user.Email, &c.user.Name, &c.user.Role, &c.user.MemberSlug, &hash, &c.active)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -46,11 +48,12 @@ func (r *Repository) createSession(ctx context.Context, userID int64, tokenHash 
 func (r *Repository) userBySession(ctx context.Context, tokenHash string, now time.Time) (*User, error) {
 	var u User
 	err := r.db.QueryRowContext(ctx,
-		`SELECT u.id, u.correo, u.nombre, u.rol
+		`SELECT u.id, u.correo, u.nombre, u.rol, COALESCE(m.slug, '')
 		 FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
+		 LEFT JOIN miembros m ON m.id = u.miembro_id
 		 WHERE s.hash_token = $1 AND s.expira_en > $2 AND u.activo = TRUE`,
 		tokenHash, database.Time(now),
-	).Scan(&u.ID, &u.Email, &u.Name, &u.Role)
+	).Scan(&u.ID, &u.Email, &u.Name, &u.Role, &u.MemberSlug)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}

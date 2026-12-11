@@ -35,10 +35,10 @@ export async function getPortafolioAdmin(): Promise<Proyecto[]> {
     return res.json();
 }
 
-export type ResultadoAccion = { ok: true } | { ok: false; error: string };
+export type ResultadoAccion = { ok: true; datos?: unknown } | { ok: false; error: string };
 
 // Escritura en el backend. Devuelve el mensaje de error del backend para mostrarlo en el formulario.
-export async function escribirAdmin(metodo: "POST" | "PUT" | "DELETE", ruta: string, datos?: unknown): Promise<ResultadoAccion> {
+export async function escribirAdmin(metodo: "POST" | "PUT" | "PATCH" | "DELETE", ruta: string, datos?: unknown): Promise<ResultadoAccion> {
     const cabecera = await cabeceraSesion();
     if (!cabecera) return { ok: false, error: "Tu sesión expiró. Vuelve a iniciar sesión." };
     try {
@@ -48,7 +48,7 @@ export async function escribirAdmin(metodo: "POST" | "PUT" | "DELETE", ruta: str
             body: datos === undefined ? undefined : JSON.stringify(datos),
             cache: "no-store",
         });
-        if (res.ok) return { ok: true };
+        if (res.ok) return { ok: true, datos: await res.json().catch(() => undefined) };
         const data = await res.json().catch(() => ({}));
         return { ok: false, error: typeof data.error === "string" ? data.error : `Error ${res.status}` };
     } catch (error) {

@@ -9,9 +9,13 @@ import styles from "./Contenido.module.css";
 export default function PanelProyectosClientes({
     proyectos,
     clientes,
+    puedeGestionar,
+    puedeEscribir,
 }: {
     proyectos: ProyectoCliente[];
     clientes: Cliente[];
+    puedeGestionar: boolean; // Crear clientes y proyectos.
+    puedeEscribir: boolean; // Dejar URLs y comentarios.
 }) {
     return (
         <section className={styles.seccion}>
@@ -22,7 +26,9 @@ export default function PanelProyectosClientes({
                         <div><span className={styles.etiqueta}>Portal de clientes</span></div>
                         <h1 className={styles.titulo}>Proyectos de clientes</h1>
                         <p className={styles.subtitulo}>
-                            Entra a un proyecto para dejarle URLs y comentarios al cliente. Lo ven en /portal.
+                            {puedeEscribir
+                                ? "Entra a un proyecto para dejarle URLs y comentarios al cliente. Lo ven en /portal."
+                                : "Entra a un proyecto para ver sus URLs y comentarios."}
                         </p>
                     </div>
                 </header>
@@ -42,7 +48,7 @@ export default function PanelProyectosClientes({
                                 </div>
                                 <div className={styles.filaAcciones}>
                                     <Link href={`/admin/clientes/${p.id}`} className={styles.btnSec}>
-                                        URLs y comentarios
+                                        {puedeEscribir ? "URLs y comentarios" : "Ver"}
                                     </Link>
                                 </div>
                             </li>
@@ -50,10 +56,12 @@ export default function PanelProyectosClientes({
                     </ul>
                 )}
 
-                <div className={styles.rejilla} style={{ marginTop: "2rem" }}>
-                    <NuevoProyecto clientes={clientes} />
-                    <NuevoCliente />
-                </div>
+                {puedeGestionar && (
+                    <div className={styles.rejilla} style={{ marginTop: "2rem" }}>
+                        <NuevoProyecto clientes={clientes} />
+                        <NuevoCliente />
+                    </div>
+                )}
             </div>
         </section>
     );

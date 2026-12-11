@@ -11,7 +11,13 @@ import {
 import { ETIQUETA_ESTADO, formatearFecha, type DetalleProyecto } from "@/lib/proyectosClientes";
 import styles from "./Contenido.module.css";
 
-export default function DetalleProyectoCliente({ proyecto: p }: { proyecto: DetalleProyecto }) {
+export default function DetalleProyectoCliente({
+    proyecto: p,
+    puedeEscribir,
+}: {
+    proyecto: DetalleProyecto;
+    puedeEscribir: boolean; // Los socios solo leen.
+}) {
     const [error, setError] = useState("");
     const [pendiente, startTransition] = useTransition();
 
@@ -53,27 +59,29 @@ export default function DetalleProyectoCliente({ proyecto: p }: { proyecto: Deta
                                             <p className={styles.filaTitulo}>{l.title}</p>
                                             <a href={l.url} target="_blank" rel="noopener noreferrer" className={styles.filaMeta}>{l.url}</a>
                                         </div>
-                                        <div className={styles.filaAcciones}>
-                                            <button
-                                                type="button"
-                                                className={styles.btnPeligro}
-                                                disabled={pendiente}
-                                                onClick={() => borrar(() => eliminarEnlace(p.id, l.id), `"${l.title}"`)}
-                                            >
-                                                Eliminar
-                                            </button>
-                                        </div>
+                                        {puedeEscribir && (
+                                            <div className={styles.filaAcciones}>
+                                                <button
+                                                    type="button"
+                                                    className={styles.btnPeligro}
+                                                    disabled={pendiente}
+                                                    onClick={() => borrar(() => eliminarEnlace(p.id, l.id), `"${l.title}"`)}
+                                                >
+                                                    Eliminar
+                                                </button>
+                                            </div>
+                                        )}
                                     </li>
                                 ))}
                             </ul>
                         )}
-                        <NuevoEnlace proyectoId={p.id} />
+                        {puedeEscribir && <NuevoEnlace proyectoId={p.id} />}
                     </div>
 
                     <div className={styles.tarjeta}>
                         <h2 className={styles.tarjetaTitulo}>Comentarios y observaciones</h2>
                         <p className={styles.tarjetaAyuda}>Los marcados como internos no los ve el cliente.</p>
-                        <NuevoComentario proyectoId={p.id} />
+                        {puedeEscribir && <NuevoComentario proyectoId={p.id} />}
                         {p.updates.length === 0 ? (
                             <p className={styles.vacio}>Sin comentarios todavía.</p>
                         ) : (
@@ -90,16 +98,18 @@ export default function DetalleProyectoCliente({ proyecto: p }: { proyecto: Deta
                                                 {c.author_name || "Equipo"} · {formatearFecha(c.created_at)}
                                             </p>
                                         </div>
-                                        <div className={styles.filaAcciones}>
-                                            <button
-                                                type="button"
-                                                className={styles.btnPeligro}
-                                                disabled={pendiente}
-                                                onClick={() => borrar(() => eliminarComentario(p.id, c.id), "este comentario")}
-                                            >
-                                                Eliminar
-                                            </button>
-                                        </div>
+                                        {puedeEscribir && (
+                                            <div className={styles.filaAcciones}>
+                                                <button
+                                                    type="button"
+                                                    className={styles.btnPeligro}
+                                                    disabled={pendiente}
+                                                    onClick={() => borrar(() => eliminarComentario(p.id, c.id), "este comentario")}
+                                                >
+                                                    Eliminar
+                                                </button>
+                                            </div>
+                                        )}
                                     </li>
                                 ))}
                             </ul>

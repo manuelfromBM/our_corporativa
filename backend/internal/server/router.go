@@ -52,44 +52,50 @@ func NewRouter(c *Container) *gin.Engine {
 	portal.GET("/projects", c.PortalProjects.List)
 	portal.GET("/projects/:id", c.PortalProjects.Get)
 
-	// Gestión interna.
-	admin := api.Group("/admin", session, auth.RequireRole(auth.RoleMember, auth.RoleAdmin))
-	admin.GET("/requests", c.Requests.List)
+	// Gestión interna. Cada grupo de rutas declara qué roles del equipo la usan:
+	//   admin: todo · socio: portafolio, solicitudes y ver clientes · developer: URLs y comentarios.
+	// El perfil propio de "Nosotros" lo puede editar cualquiera del equipo (lo valida team.Handler).
+	admin := api.Group("/admin", session, auth.RequireRole(auth.TeamRoles...))
+	onlyAdmin := auth.RequireRole(auth.RoleAdmin)
+	partners := auth.RequireRole(auth.RoleAdmin, auth.RolePartner)
+	developers := auth.RequireRole(auth.RoleAdmin, auth.RoleDeveloper)
+
+	admin.GET("/requests", partners, c.Requests.List)
 
 	// Contenido público del sitio: equipo y portafolio de la home.
-	admin.POST("/team", c.Team.Create)
-	admin.PUT("/team/order", c.Team.Reorder)
+	admin.POST("/team", onlyAdmin, c.Team.Create)
+	admin.PUT("/team/order", onlyAdmin, c.Team.Reorder)
 	admin.PUT("/team/:slug", c.Team.Update)
-	admin.DELETE("/team/:slug", c.Team.Delete)
+	admin.DELETE("/team/:slug", onlyAdmin, c.Team.Delete)
 
 	admin.POST("/imagenes", c.Imagenes.Upload)
 
-	admin.GET("/portafolio", c.Portafolio.AdminList)
-	admin.POST("/portafolio", c.Portafolio.Create)
-	admin.PUT("/portafolio/:id", c.Portafolio.Update)
-	admin.DELETE("/portafolio/:id", c.Portafolio.Delete)
+	admin.GET("/portafolio", partners, c.Portafolio.AdminList)
+	admin.POST("/portafolio", partners, c.Portafolio.Create)
+	admin.PUT("/portafolio/:id", partners, c.Portafolio.Update)
+	admin.DELETE("/portafolio/:id", partners, c.Portafolio.Delete)
 
-	admin.GET("/clients", c.Clients.List)
-	admin.POST("/clients", c.Clients.Create)
-	admin.GET("/clients/:id", c.Clients.Get)
-	admin.PUT("/clients/:id", c.Clients.Update)
+	admin.GET("/clients", partners, c.Clients.List)
+	admin.POST("/clients", onlyAdmin, c.Clients.Create)
+	admin.GET("/clients/:id", partners, c.Clients.Get)
+	admin.PUT("/clients/:id", onlyAdmin, c.Clients.Update)
 
+	// Los tres roles ven los proyectos de clientes; solo el admin los crea o cambia.
 	admin.GET("/projects", c.AdminProjects.List)
-	admin.POST("/projects", c.AdminProjects.Create)
+	admin.POST("/projects", onlyAdmin, c.AdminProjects.Create)
 	admin.GET("/projects/:id", c.AdminProjects.Get)
-	admin.PUT("/projects/:id", c.AdminProjects.Update)
-	admin.POST("/projects/:id/status", c.AdminProjects.SetStatus)
-	admin.POST("/projects/:id/milestones", c.AdminProjects.AddMilestone)
-	admin.PUT("/projects/:id/milestones/:milestoneId", c.AdminProjects.UpdateMilestone)
-	admin.DELETE("/projects/:id/milestones/:milestoneId", c.AdminProjects.DeleteMilestone)
-	// Lo que el cliente lee en su portal (comentarios y URLs) solo lo escribe un admin.
-	onlyAdmin := auth.RequireRole(auth.RoleAdmin)
-	admin.POST("/projects/:id/updates", onlyAdmin, c.AdminProjects.AddUpdate)
-	admin.PUT("/projects/:id/updates/:updateId", onlyAdmin, c.AdminProjects.EditUpdate)
-	admin.DELETE("/projects/:id/updates/:updateId", onlyAdmin, c.AdminProjects.DeleteUpdate)
-	admin.POST("/projects/:id/links", onlyAdmin, c.AdminProjects.AddLink)
-	admin.PUT("/projects/:id/links/:linkId", onlyAdmin, c.AdminProjects.EditLink)
-	admin.DELETE("/projects/:id/links/:linkId", onlyAdmin, c.AdminProjects.DeleteLink)
+	admin.PUT("/projects/:id", onlyAdmin, c.AdminProjects.Update)
+	admin.POST("/projects/:id/status", onlyAdmin, c.AdminProjects.SetStatus)
+	admin.POST("/projects/:id/milestones", onlyAdmin, c.AdminProjects.AddMilestone)
+	admin.PUT("/projects/:id/milestones/:milestoneId", onlyAdmin, c.AdminProjects.UpdateMilestone)
+	admin.DELETE("/projects/:id/milestones/:milestoneId", onlyAdmin, c.AdminProjects.DeleteMilestone)
+	// Lo que el cliente lee en su portal (comentarios y URLs) lo escriben admins y developers.
+	admin.POST("/projects/:id/updates", developers, c.AdminProjects.AddUpdate)
+	admin.PUT("/projects/:id/updates/:updateId", developers, c.AdminProjects.EditUpdate)
+	admin.DELETE("/projects/:id/updates/:updateId", developers, c.AdminProjects.DeleteUpdate)
+	admin.POST("/projects/:id/links", developers, c.AdminProjects.AddLink)
+	admin.PUT("/projects/:id/links/:linkId", developers, c.AdminProjects.EditLink)
+	admin.DELETE("/projects/:id/links/:linkId", developers, c.AdminProjects.DeleteLink)
 
 	// Cuentas: solo administradores.
 	users := api.Group("/admin/users", session, auth.RequireRole(auth.RoleAdmin))

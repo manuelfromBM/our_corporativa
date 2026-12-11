@@ -273,7 +273,7 @@ func TestInvitationTokenIsSingleUse(t *testing.T) {
 	a := newApp(t)
 	admin := a.login(adminEmail, adminPassword)
 	a.anon().want(http.StatusUnauthorized, "GET", "/api/auth/me", nil)
-	admin.want(http.StatusCreated, "POST", "/api/admin/users", map[string]any{"email": "nuevo@test.cl", "name": "Nuevo", "role": "integrante"})
+	admin.want(http.StatusCreated, "POST", "/api/admin/users", map[string]any{"email": "nuevo@test.cl", "name": "Nuevo", "role": "developer"})
 	token := a.lastToken()
 
 	// Antes de activar no se puede entrar.
@@ -289,7 +289,7 @@ func TestInvitationTokenIsSingleUse(t *testing.T) {
 func TestPasswordRecoveryClosesSessions(t *testing.T) {
 	a := newApp(t)
 	admin := a.login(adminEmail, adminPassword)
-	user, _ := a.invite(admin, "persona@test.cl", "integrante")
+	user, _ := a.invite(admin, "persona@test.cl", "developer")
 
 	a.anon().want(http.StatusOK, "POST", "/api/auth/password/forgot", map[string]any{"email": "persona@test.cl"})
 	var token string
@@ -316,13 +316,15 @@ func TestRolesAndAccountRules(t *testing.T) {
 	}
 	adminID := int(me["id"].(float64))
 
-	member, memberID := a.invite(admin, "integrante@test.cl", "integrante")
-	member.want(http.StatusOK, "GET", "/api/admin/clients", nil)
+	member, memberID := a.invite(admin, "integrante@test.cl", "developer")
+	member.want(http.StatusOK, "GET", "/api/admin/projects", nil)
+	member.want(http.StatusForbidden, "GET", "/api/admin/clients", nil)
 	member.want(http.StatusForbidden, "GET", "/api/admin/users", nil)
 	member.want(http.StatusForbidden, "GET", "/api/portal/projects", nil)
 
 	admin.want(http.StatusConflict, "POST", "/api/admin/users", map[string]any{"email": "INTEGRANTE@test.cl", "name": "x", "role": "cliente"})
 	admin.want(http.StatusBadRequest, "POST", "/api/admin/users", map[string]any{"email": "x@test.cl", "name": "x", "role": "root"})
+	admin.want(http.StatusBadRequest, "POST", "/api/admin/users", map[string]any{"email": "x@test.cl", "name": "x", "role": "integrante"})
 	admin.want(http.StatusBadRequest, "POST", "/api/admin/users", map[string]any{"email": "x@test.cl", "name": "x", "role": "cliente", "client_ids": []int{999}})
 	admin.want(http.StatusForbidden, "PATCH", fmt.Sprintf("/api/admin/users/%d", adminID), map[string]any{"role": "cliente"})
 	admin.want(http.StatusForbidden, "PATCH", fmt.Sprintf("/api/admin/users/%d", adminID), map[string]any{"active": false})
@@ -621,21 +623,27 @@ func TestImagenes(t *testing.T) {
 	a.anon().raw(http.StatusNotFound, "GET", "/api/imagenes/99999", nil)
 }
 
-func TestProjectLinksAndCommentsAreAdminOnly(t *testing.T) {
+func TestProjectLinksAndCommentsByRole(t *testing.T) {
 	a := newApp(t)
 	admin := a.login(adminEmail, adminPassword)
 	acme := int64(admin.want(http.StatusCreated, "POST", "/api/admin/clients", map[string]any{"name": "Acme"})["id"].(float64))
 	owner, _ := a.invite(admin, "acme@test.cl", "cliente", acme)
-	member, _ := a.invite(admin, "dev@test.cl", "integrante")
+	partner, _ := a.invite(admin, "socio@test.cl", "socio")
+	dev, _ := a.invite(admin, "dev@test.cl", "developer")
 
 	p := admin.want(http.StatusCreated, "POST", "/api/admin/projects", map[string]any{"client_id": acme, "name": "Sitio"})
 	path := fmt.Sprintf("/api/admin/projects/%d", int(p["id"].(float64)))
 	portal := fmt.Sprintf("/api/portal/projects/%d", int(p["id"].(float64)))
 
-	// Un integrante ve el proyecto, pero no escribe comentarios ni URLs.
-	member.want(http.StatusOK, "GET", path, nil)
-	member.want(http.StatusForbidden, "POST", path+"/updates", map[string]any{"title": "x", "visible_to_client": true})
-	member.want(http.StatusForbidden, "POST", path+"/links", map[string]any{"title": "x", "url": "https://x.cl"})
+	// Un socio ve el proyecto, pero no escribe comentarios ni URLs.
+	partner.want(http.StatusOK, "GET", path, nil)
+	partner.want(http.StatusForbidden, "POST", path+"/updates", map[string]any{"title": "x", "visible_to_client": true})
+	partner.want(http.StatusForbidden, "POST", path+"/links", map[string]any{"title": "x", "url": "https://x.cl"})
+	// Un developer sí, pero no cambia el proyecto en sí.
+	dev.want(http.StatusOK, "POST", path+"/links", map[string]any{"title": "Dev", "url": "https://dev.acme.cl"})
+	dev.want(http.StatusOK, "POST", path+"/updates", map[string]any{"title": "Avance", "body": "Listo el home", "visible_to_client": true})
+	dev.want(http.StatusForbidden, "PUT", path, map[string]any{"name": "Otro"})
+	dev.want(http.StatusForbidden, "POST", "/api/admin/projects", map[string]any{"client_id": acme, "name": "x"})
 	owner.want(http.StatusForbidden, "POST", path+"/links", map[string]any{"title": "x", "url": "https://x.cl"})
 
 	admin.want(http.StatusBadRequest, "POST", path+"/links", map[string]any{"title": "Malo", "url": "javascript:alert(1)"})
@@ -707,4 +715,50 @@ func decodeList(t *testing.T, raw string) []map[string]any {
 		t.Fatal(err)
 	}
 	return out
+}
+
+func TestTeamRolePermissions(t *testing.T) {
+	a := newApp(t)
+	admin := a.login(adminEmail, adminPassword)
+	partner, partnerID := a.invite(admin, "socio@test.cl", "socio")
+	dev, devID := a.invite(admin, "dev@test.cl", "developer")
+
+	// Socio: portafolio, solicitudes y clientes (solo lectura). Nada de usuarios.
+	partner.want(http.StatusOK, "GET", "/api/admin/requests", nil)
+	partner.want(http.StatusOK, "GET", "/api/admin/portafolio", nil)
+	partner.want(http.StatusOK, "GET", "/api/admin/clients", nil)
+	partner.want(http.StatusForbidden, "POST", "/api/admin/clients", map[string]any{"name": "x"})
+	partner.want(http.StatusForbidden, "GET", "/api/admin/users", nil)
+
+	// Developer: ni solicitudes ni portafolio ni clientes.
+	dev.want(http.StatusForbidden, "GET", "/api/admin/requests", nil)
+	dev.want(http.StatusForbidden, "GET", "/api/admin/portafolio", nil)
+	dev.want(http.StatusForbidden, "GET", "/api/admin/clients", nil)
+	dev.want(http.StatusForbidden, "GET", "/api/admin/users", nil)
+
+	// Perfiles: sin perfil asignado no edita ninguno; con perfil, solo el suyo.
+	perfil := a.anon().want(http.StatusOK, "GET", "/api/team/byron", nil)
+	dev.want(http.StatusForbidden, "PUT", "/api/admin/team/byron", perfil)
+	admin.want(http.StatusBadRequest, "PATCH", fmt.Sprintf("/api/admin/users/%d", devID), map[string]any{"member_slug": "nadie"})
+	cuenta := admin.want(http.StatusOK, "PATCH", fmt.Sprintf("/api/admin/users/%d", devID), map[string]any{"member_slug": "byron"})
+	if cuenta["member_slug"] != "byron" {
+		t.Fatalf("no quedó enlazado el perfil: %v", cuenta)
+	}
+	if me := dev.want(http.StatusOK, "GET", "/api/auth/me", nil); me["member_slug"] != "byron" {
+		t.Fatalf("la sesión no trae el perfil: %v", me)
+	}
+	perfil["name"] = "Byron Editado"
+	perfil["slug"] = "otro-slug" // Un no-admin no cambia su slug.
+	dev.want(http.StatusOK, "PUT", "/api/admin/team/byron", perfil)
+	if got := a.anon().want(http.StatusOK, "GET", "/api/team/byron", nil); got["name"] != "Byron Editado" {
+		t.Fatalf("no se guardó el perfil: %v", got)
+	}
+	dev.want(http.StatusForbidden, "PUT", "/api/admin/team/manuel", perfil)
+	dev.want(http.StatusForbidden, "POST", "/api/admin/team", perfil)
+	dev.raw(http.StatusForbidden, "DELETE", "/api/admin/team/byron", nil)
+	partner.want(http.StatusForbidden, "PUT", "/api/admin/team/byron", perfil)
+
+	// El admin cambia roles: el socio pasa a developer y pierde las solicitudes al instante.
+	admin.want(http.StatusOK, "PATCH", fmt.Sprintf("/api/admin/users/%d", partnerID), map[string]any{"role": "developer"})
+	partner.want(http.StatusForbidden, "GET", "/api/admin/requests", nil)
 }

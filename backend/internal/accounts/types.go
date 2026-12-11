@@ -9,7 +9,9 @@ type Account struct {
 	Active    bool    `json:"active"`
 	Pending   bool    `json:"pending"` // Invitado que aún no crea su contraseña.
 	ClientIDs []int64 `json:"client_ids"`
-	CreatedAt string  `json:"created_at"`
+	// MemberSlug es el perfil de "Nosotros" que la cuenta puede editar ("" si no tiene).
+	MemberSlug string `json:"member_slug"`
+	CreatedAt  string `json:"created_at"`
 }
 
 type CreateInput struct {
@@ -25,6 +27,8 @@ type UpdateInput struct {
 	Name   *string `json:"name"`
 	Role   *string `json:"role"`
 	Active *bool   `json:"active"`
+	// MemberSlug cambia el perfil enlazado; "" lo quita.
+	MemberSlug *string `json:"member_slug"`
 }
 
 // CreateResult permite avisar que la cuenta se creó aunque el correo haya fallado.

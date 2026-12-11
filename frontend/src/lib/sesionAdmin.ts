@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { puede, type Permiso, type Rol } from "@/lib/permisos";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8080";
 const COOKIE_SESION = "bm_session";
@@ -9,7 +10,8 @@ export interface UsuarioSesion {
     id: number;
     email: string;
     name: string;
-    role: "cliente" | "integrante" | "admin";
+    role: Rol;
+    member_slug: string; // Perfil de "Nosotros" que puede editar ("" si no tiene).
 }
 
 export async function cabeceraSesion(): Promise<{ Cookie: string } | null> {
@@ -37,10 +39,10 @@ export async function requerirEquipo(): Promise<UsuarioSesion> {
     return usuario;
 }
 
-// Comentarios y URLs del portal de clientes: solo administradores.
-export async function requerirAdmin(): Promise<UsuarioSesion> {
+// Cada sección del panel pide su permiso (ver lib/permisos.ts). Sin él responde 404, igual que sin sesión.
+export async function requerirPermiso(permiso: Permiso): Promise<UsuarioSesion> {
     const usuario = await getUsuarioSesion();
-    if (!usuario || usuario.role !== "admin") notFound();
+    if (!usuario || !puede(usuario.role, permiso)) notFound();
     return usuario;
 }
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import PanelEquipo from "@/components/Admin-components/PanelEquipo";
 import { getTeam } from "@/lib/teamApi";
-import { requerirEquipo } from "@/lib/sesionAdmin";
+import { requerirPermiso } from "@/lib/sesionAdmin";
 
 export const metadata: Metadata = {
     title: "Equipo",
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function EquipoAdminPage() {
-    await requerirEquipo();
+    await requerirPermiso("equipoCompleto");
     const equipo = await getTeam();
     return <PanelEquipo equipo={equipo} />;
 }

@@ -30,8 +30,8 @@ const passwordChars = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 var members = []struct{ slug, name, role string }{
 	{"manuel", "Manuel Díaz", auth.RoleAdmin},
 	{"bastian", "Bastián Madrid", auth.RoleAdmin},
-	{"cristian", "Cristian San Martín", auth.RoleMember},
-	{"byron", "Byron Santis", auth.RoleMember},
+	{"cristian", "Cristian San Martín", auth.RoleDeveloper},
+	{"byron", "Byron Santis", auth.RoleDeveloper},
 }
 
 func main() {

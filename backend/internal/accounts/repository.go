@@ -26,11 +26,12 @@ func (r *Repository) count(ctx context.Context) (int, error) {
 	return n, err
 }
 
-const accountColumns = `id, correo, nombre, rol, activo, hash_contrasena IS NULL, creado_en`
+const accountColumns = `id, correo, nombre, rol, activo, hash_contrasena IS NULL,
+	COALESCE((SELECT slug FROM miembros WHERE miembros.id = usuarios.miembro_id), ''), creado_en`
 
 func scanAccount(row interface{ Scan(...any) error }) (Account, error) {
 	a := Account{ClientIDs: []int64{}}
-	err := row.Scan(&a.ID, &a.Email, &a.Name, &a.Role, &a.Active, &a.Pending, &a.CreatedAt)
+	err := row.Scan(&a.ID, &a.Email, &a.Name, &a.Role, &a.Active, &a.Pending, &a.MemberSlug, &a.CreatedAt)
 	return a, err
 }
 
@@ -104,15 +105,9 @@ func (r *Repository) create(ctx context.Context, in CreateInput, passwordHash st
 	}
 	defer tx.Rollback()
 
-	var memberID sql.NullInt64
-	if in.MemberSlug != "" {
-		err := tx.QueryRowContext(ctx, `SELECT id FROM miembros WHERE slug = $1`, in.MemberSlug).Scan(&memberID)
-		if errors.Is(err, sql.ErrNoRows) {
-			return 0, httpx.Invalid("el integrante indicado no existe")
-		}
-		if err != nil {
-			return 0, err
-		}
+	memberID, err := memberIDBySlug(ctx, tx, in.MemberSlug)
+	if err != nil {
+		return 0, err
 	}
 
 	hash := sql.NullString{String: passwordHash, Valid: passwordHash != ""}
@@ -133,12 +128,31 @@ func (r *Repository) create(ctx context.Context, in CreateInput, passwordHash st
 	return id, tx.Commit()
 }
 
-func (r *Repository) update(ctx context.Context, id int64, name, role string, active bool) error {
-	_, err := r.db.ExecContext(ctx,
-		`UPDATE usuarios SET nombre = $1, rol = $2, activo = $3, actualizado_en = $4 WHERE id = $5`,
-		name, role, active, database.Time(time.Now()), id,
+func (r *Repository) update(ctx context.Context, id int64, name, role string, active bool, memberSlug string) error {
+	memberID, err := memberIDBySlug(ctx, r.db, memberSlug)
+	if err != nil {
+		return err
+	}
+	_, err = r.db.ExecContext(ctx,
+		`UPDATE usuarios SET nombre = $1, rol = $2, activo = $3, miembro_id = $4, actualizado_en = $5 WHERE id = $6`,
+		name, role, active, memberID, database.Time(time.Now()), id,
 	)
 	return err
+}
+
+// memberIDBySlug traduce el slug del perfil público a su id; "" significa sin perfil.
+func memberIDBySlug(ctx context.Context, q interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}, slug string) (sql.NullInt64, error) {
+	var id sql.NullInt64
+	if slug == "" {
+		return id, nil
+	}
+	err := q.QueryRowContext(ctx, `SELECT id FROM miembros WHERE slug = $1`, slug).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return id, httpx.Invalid("el perfil indicado no existe")
+	}
+	return id, err
 }
 
 func (r *Repository) setClients(ctx context.Context, userID int64, clientIDs []int64) error {
