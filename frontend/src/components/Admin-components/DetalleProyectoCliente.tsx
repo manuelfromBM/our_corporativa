@@ -5,17 +5,22 @@ import { useState, useTransition } from "react";
 import {
     agregarComentario,
     agregarEnlace,
+    asignarClienteProyecto,
     eliminarComentario,
     eliminarEnlace,
 } from "@/app/admin/clientes/acciones";
-import { ETIQUETA_ESTADO, formatearFecha, type DetalleProyecto } from "@/lib/proyectosClientes";
+import { ETIQUETA_ESTADO, formatearFecha, type Cliente, type DetalleProyecto } from "@/lib/proyectosClientes";
 import styles from "./Contenido.module.css";
 
 export default function DetalleProyectoCliente({
     proyecto: p,
+    clientes,
+    puedeGestionar,
     puedeEscribir,
 }: {
     proyecto: DetalleProyecto;
+    clientes: Cliente[];
+    puedeGestionar: boolean; // Reasignar el proyecto a otro cliente (solo admin).
     puedeEscribir: boolean; // Los socios solo leen.
 }) {
     const [error, setError] = useState("");
@@ -44,6 +49,8 @@ export default function DetalleProyectoCliente({
                 </header>
 
                 {error && <p className={styles.mensajeError} role="alert">{error}</p>}
+
+                {puedeGestionar && <AsignarCliente proyecto={p} clientes={clientes} />}
 
                 <div className={styles.rejilla}>
                     <div className={styles.tarjeta}>
@@ -118,6 +125,57 @@ export default function DetalleProyectoCliente({
                 </div>
             </div>
         </section>
+    );
+}
+
+function AsignarCliente({ proyecto: p, clientes }: { proyecto: DetalleProyecto; clientes: Cliente[] }) {
+    const actual = p.client_id ? String(p.client_id) : "";
+    const [clienteId, setClienteId] = useState(actual);
+    const [error, setError] = useState("");
+    const [ok, setOk] = useState(false);
+    const [pendiente, startTransition] = useTransition();
+
+    const guardar = (e: React.FormEvent) => {
+        e.preventDefault();
+        const nuevo = clientes.find((c) => String(c.id) === clienteId);
+        if (!nuevo) return;
+        if (!confirm(`¿Asignar "${p.name}" a ${nuevo.name}? Lo verán sus cuentas en el portal y ${p.client_name} dejará de verlo.`)) return;
+        startTransition(async () => {
+            const r = await asignarClienteProyecto(p.id, nuevo.id);
+            setError(r.ok ? "" : r.error);
+            setOk(r.ok);
+        });
+    };
+
+    return (
+        <form className={styles.tarjeta} onSubmit={guardar} style={{ marginBottom: "1.5rem" }}>
+            <h2 className={styles.tarjetaTitulo}>Cliente asignado</h2>
+            <p className={styles.tarjetaAyuda}>
+                Las cuentas vinculadas a este cliente ven el proyecto en /portal.
+            </p>
+            <label className={styles.campo}>
+                Cliente
+                <select
+                    className={styles.input}
+                    value={clienteId}
+                    onChange={(e) => {
+                        setClienteId(e.target.value);
+                        setOk(false);
+                    }}
+                    required
+                >
+                    {!actual && <option value="">Elige un cliente</option>}
+                    {clientes.map((c) => (
+                        <option key={c.id} value={c.id}>{c.name}{c.email ? ` (${c.email})` : ""}</option>
+                    ))}
+                </select>
+            </label>
+            {error && <p className={styles.mensajeError} role="alert">{error}</p>}
+            {ok && <p className={styles.mensajeOk}>Proyecto asignado.</p>}
+            <button type="submit" className={styles.btn} disabled={pendiente || !clienteId || clienteId === actual}>
+                {pendiente ? "Asignando…" : "Asignar cliente"}
+            </button>
+        </form>
     );
 }
 

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"backend/internal/auth"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -130,11 +131,26 @@ func (a *app) anon() *client {
 	return &client{app: a, http: &http.Client{Jar: jar}}
 }
 
+// login entra por el portal del equipo; loginClient, por el de clientes.
 func (a *app) login(email, password string) *client {
 	a.t.Helper()
+	return a.loginAt(auth.PortalTeam, email, password)
+}
+
+func (a *app) loginClient(email, password string) *client {
+	a.t.Helper()
+	return a.loginAt(auth.PortalClient, email, password)
+}
+
+func (a *app) loginAt(portal, email, password string) *client {
+	a.t.Helper()
 	c := a.anon()
-	c.want(http.StatusOK, "POST", "/api/auth/login", map[string]any{"email": email, "password": password})
+	c.want(http.StatusOK, "POST", "/api/auth/login", loginBody(portal, email, password))
 	return c
+}
+
+func loginBody(portal, email, password string) map[string]any {
+	return map[string]any{"portal": portal, "email": email, "password": password}
 }
 
 // lastToken devuelve el último token enviado por correo.
@@ -156,7 +172,11 @@ func (a *app) invite(admin *client, email, role string, clientIDs ...int64) (*cl
 	}
 	res := admin.want(http.StatusCreated, "POST", "/api/admin/users", body)
 	a.anon().want(http.StatusOK, "POST", "/api/auth/password/reset", map[string]any{"token": a.lastToken(), "password": userPassword})
-	return a.login(email, userPassword), int64(res["id"].(float64))
+	portal := auth.PortalTeam
+	if role == auth.RoleClient {
+		portal = auth.PortalClient
+	}
+	return a.loginAt(portal, email, userPassword), int64(res["id"].(float64))
 }
 
 func (c *client) want(status int, method, path string, body any) map[string]any {
@@ -234,7 +254,7 @@ func TestParticipanteNoSeRepite(t *testing.T) {
 
 func TestCookieIsHttpOnly(t *testing.T) {
 	a := newApp(t)
-	b, _ := json.Marshal(map[string]string{"email": adminEmail, "password": adminPassword})
+	b, _ := json.Marshal(loginBody(auth.PortalTeam, adminEmail, adminPassword))
 	res, err := http.Post(a.url+"/api/auth/login", "application/json", bytes.NewReader(b))
 	if err != nil {
 		t.Fatal(err)
@@ -249,20 +269,42 @@ func TestCookieIsHttpOnly(t *testing.T) {
 func TestLoginLockout(t *testing.T) {
 	a := newApp(t)
 	anon := a.anon()
-	bad := map[string]any{"email": adminEmail, "password": "incorrecta"}
+	bad := loginBody(auth.PortalTeam, adminEmail, "incorrecta")
 	for range 5 {
 		anon.want(http.StatusUnauthorized, "POST", "/api/auth/login", bad)
 	}
 	anon.want(http.StatusTooManyRequests, "POST", "/api/auth/login", bad)
 	// Ni siquiera la contraseña correcta entra durante el bloqueo.
-	anon.want(http.StatusTooManyRequests, "POST", "/api/auth/login", map[string]any{"email": adminEmail, "password": adminPassword})
+	anon.want(http.StatusTooManyRequests, "POST", "/api/auth/login", loginBody(auth.PortalTeam, adminEmail, adminPassword))
+}
+
+func TestLoginPortalsAreSeparate(t *testing.T) {
+	a := newApp(t)
+	admin := a.login(adminEmail, adminPassword)
+	res := admin.want(http.StatusCreated, "POST", "/api/admin/clients", map[string]any{"name": "Acme"})
+	a.invite(admin, "cliente@test.cl", "cliente", int64(res["id"].(float64)))
+	a.invite(admin, "dev@test.cl", "developer")
+
+	// Con la contraseña correcta, pero por el portal equivocado: mismo error que una clave mala.
+	wrongPortal := a.anon().want(http.StatusUnauthorized, "POST", "/api/auth/login", loginBody(auth.PortalTeam, "cliente@test.cl", userPassword))
+	badPassword := a.anon().want(http.StatusUnauthorized, "POST", "/api/auth/login", loginBody(auth.PortalTeam, "dev@test.cl", "incorrecta"))
+	if wrongPortal["error"] != badPassword["error"] {
+		t.Fatalf("el login del equipo delata cuentas de clientes: %v / %v", wrongPortal, badPassword)
+	}
+	a.anon().want(http.StatusUnauthorized, "POST", "/api/auth/login", loginBody(auth.PortalClient, "dev@test.cl", userPassword))
+	a.anon().want(http.StatusUnauthorized, "POST", "/api/auth/login", loginBody(auth.PortalClient, adminEmail, adminPassword))
+	// Sin portal no hay login.
+	a.anon().want(http.StatusBadRequest, "POST", "/api/auth/login", map[string]any{"email": adminEmail, "password": adminPassword})
+
+	a.loginClient("cliente@test.cl", userPassword)
+	a.login("dev@test.cl", userPassword)
 }
 
 func TestUnknownEmailGetsSameAnswer(t *testing.T) {
 	a := newApp(t)
 	anon := a.anon()
-	wrongPassword := anon.want(http.StatusUnauthorized, "POST", "/api/auth/login", map[string]any{"email": adminEmail, "password": "incorrecta"})
-	unknown := anon.want(http.StatusUnauthorized, "POST", "/api/auth/login", map[string]any{"email": "nadie@test.cl", "password": "incorrecta"})
+	wrongPassword := anon.want(http.StatusUnauthorized, "POST", "/api/auth/login", loginBody(auth.PortalTeam, adminEmail, "incorrecta"))
+	unknown := anon.want(http.StatusUnauthorized, "POST", "/api/auth/login", loginBody(auth.PortalTeam, "nadie@test.cl", "incorrecta"))
 	if wrongPassword["error"] != unknown["error"] {
 		t.Fatalf("los mensajes delatan qué correos existen: %v / %v", wrongPassword, unknown)
 	}
@@ -277,7 +319,7 @@ func TestInvitationTokenIsSingleUse(t *testing.T) {
 	token := a.lastToken()
 
 	// Antes de activar no se puede entrar.
-	a.anon().want(http.StatusUnauthorized, "POST", "/api/auth/login", map[string]any{"email": "nuevo@test.cl", "password": userPassword})
+	a.anon().want(http.StatusUnauthorized, "POST", "/api/auth/login", loginBody(auth.PortalTeam, "nuevo@test.cl", userPassword))
 
 	anon := a.anon()
 	anon.want(http.StatusBadRequest, "POST", "/api/auth/password/reset", map[string]any{"token": token, "password": "corta"})
@@ -303,7 +345,7 @@ func TestPasswordRecoveryClosesSessions(t *testing.T) {
 	a.anon().want(http.StatusOK, "POST", "/api/auth/password/reset", map[string]any{"token": token, "password": "clave-nueva-789-abc"})
 
 	user.want(http.StatusUnauthorized, "GET", "/api/auth/me", nil)
-	a.anon().want(http.StatusUnauthorized, "POST", "/api/auth/login", map[string]any{"email": "persona@test.cl", "password": userPassword})
+	a.anon().want(http.StatusUnauthorized, "POST", "/api/auth/login", loginBody(auth.PortalTeam, "persona@test.cl", userPassword))
 	a.login("persona@test.cl", "clave-nueva-789-abc")
 }
 
@@ -331,7 +373,7 @@ func TestRolesAndAccountRules(t *testing.T) {
 
 	admin.want(http.StatusOK, "PATCH", fmt.Sprintf("/api/admin/users/%d", memberID), map[string]any{"active": false})
 	member.want(http.StatusUnauthorized, "GET", "/api/auth/me", nil)
-	a.anon().want(http.StatusUnauthorized, "POST", "/api/auth/login", map[string]any{"email": "integrante@test.cl", "password": userPassword})
+	a.anon().want(http.StatusUnauthorized, "POST", "/api/auth/login", loginBody(auth.PortalTeam, "integrante@test.cl", userPassword))
 }
 
 func TestLogout(t *testing.T) {
@@ -689,7 +731,7 @@ func TestClientSelfRegistration(t *testing.T) {
 	user.raw(http.StatusOK, "GET", "/api/portal/projects", nil)
 	user.want(http.StatusForbidden, "GET", "/api/admin/projects", nil)
 	a.anon().want(http.StatusConflict, "POST", "/api/auth/register", reg)
-	a.login("jose@test.cl", userPassword)
+	a.loginClient("jose@test.cl", userPassword)
 
 	// El registro deja creado su cliente: el admin le asigna un proyecto y el portal lo muestra.
 	admin := a.login(adminEmail, adminPassword)

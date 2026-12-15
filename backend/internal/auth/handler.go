@@ -24,12 +24,14 @@ func (h *Handler) Login(c *gin.Context) {
 	var body struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
+		// Portal desde el que se entra: "cliente" (/acceso) o "equipo" (/login-bm-327).
+		Portal string `json:"portal"`
 	}
 	if err := httpx.Decode(c, &body); err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	token, expires, user, err := h.service.Login(c.Request.Context(), body.Email, body.Password)
+	token, expires, user, err := h.service.Login(c.Request.Context(), body.Portal, body.Email, body.Password)
 	if err != nil {
 		httpx.Fail(c, err)
 		return

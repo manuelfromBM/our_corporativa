@@ -1,5 +1,7 @@
 package auth
 
+import "slices"
+
 const (
 	RoleClient    = "cliente"
 	RoleDeveloper = "developer"
@@ -9,6 +11,23 @@ const (
 
 // TeamRoles son los roles que entran al panel interno.
 var TeamRoles = []string{RoleDeveloper, RolePartner, RoleAdmin}
+
+// Portales de login: cada uno admite solo sus propios roles.
+const (
+	PortalClient = "cliente" // /acceso
+	PortalTeam   = "equipo"  // /login-bm-327
+)
+
+// portalAllows indica si una cuenta con ese rol puede entrar por ese portal.
+func portalAllows(portal, role string) bool {
+	switch portal {
+	case PortalClient:
+		return role == RoleClient
+	case PortalTeam:
+		return slices.Contains(TeamRoles, role)
+	}
+	return false
+}
 
 // Propósitos de los tokens de un solo uso.
 const (

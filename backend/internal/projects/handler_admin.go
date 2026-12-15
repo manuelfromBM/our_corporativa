@@ -65,6 +65,18 @@ func (h *AdminHandler) Update(c *gin.Context) {
 	})
 }
 
+func (h *AdminHandler) SetClient(c *gin.Context) {
+	h.withProject(c, func(id int64) error {
+		var body struct {
+			ClientID int64 `json:"client_id"`
+		}
+		if err := httpx.Decode(c, &body); err != nil {
+			return err
+		}
+		return h.service.SetClient(c.Request.Context(), id, body.ClientID)
+	})
+}
+
 func (h *AdminHandler) SetStatus(c *gin.Context) {
 	h.withProject(c, func(id int64) error {
 		var body struct {

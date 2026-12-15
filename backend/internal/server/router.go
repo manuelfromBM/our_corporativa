@@ -85,6 +85,7 @@ func NewRouter(c *Container) *gin.Engine {
 	admin.POST("/projects", onlyAdmin, c.AdminProjects.Create)
 	admin.GET("/projects/:id", c.AdminProjects.Get)
 	admin.PUT("/projects/:id", onlyAdmin, c.AdminProjects.Update)
+	admin.PUT("/projects/:id/client", onlyAdmin, c.AdminProjects.SetClient)
 	admin.POST("/projects/:id/status", onlyAdmin, c.AdminProjects.SetStatus)
 	admin.POST("/projects/:id/milestones", onlyAdmin, c.AdminProjects.AddMilestone)
 	admin.PUT("/projects/:id/milestones/:milestoneId", onlyAdmin, c.AdminProjects.UpdateMilestone)

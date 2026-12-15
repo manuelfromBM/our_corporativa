@@ -21,11 +21,12 @@ export default function FormularioAccesoCliente() {
             const res = await fetch("/api/auth/login", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ usuario: correo, password }),
+                body: JSON.stringify({ usuario: correo, password, portal: "cliente" }),
             });
             const data = await res.json().catch(() => ({}));
             if (res.ok) {
-                router.replace(data.role === "cliente" ? "/portal" : "/admin");
+                // Este login solo admite clientes (el backend rechaza al equipo).
+                router.replace("/portal");
                 router.refresh();
                 return;
             }

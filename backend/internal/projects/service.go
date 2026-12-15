@@ -108,6 +108,14 @@ func (s *Service) Update(ctx context.Context, id int64, in ProjectInput) error {
 	return s.repo.update(ctx, id, in)
 }
 
+// SetClient asigna el proyecto a otro cliente.
+func (s *Service) SetClient(ctx context.Context, id, clientID int64) error {
+	if clientID <= 0 {
+		return httpx.Invalid("falta el cliente")
+	}
+	return s.repo.setClient(ctx, id, clientID)
+}
+
 func (s *Service) SetStatus(ctx context.Context, id int64, status string) error {
 	if _, known := transitions[status]; !known {
 		return httpx.Invalid("el estado no es válido")

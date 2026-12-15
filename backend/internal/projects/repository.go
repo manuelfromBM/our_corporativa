@@ -109,6 +109,19 @@ func (r *Repository) update(ctx context.Context, id int64, in ProjectInput) erro
 	return affected(res, errNotFound)
 }
 
+// setClient cambia el cliente dueño del proyecto. El portal lo filtra por cliente,
+// así que desde ese momento lo ven las cuentas del cliente nuevo y deja de verlo el anterior.
+func (r *Repository) setClient(ctx context.Context, id, clientID int64) error {
+	res, err := r.db.ExecContext(ctx,
+		`UPDATE proyectos SET cliente_id = $1, actualizado_en = $2 WHERE id = $3`,
+		clientID, database.Time(time.Now()), id,
+	)
+	if err := projectWriteError(err); err != nil {
+		return err
+	}
+	return affected(res, errNotFound)
+}
+
 func projectWriteError(err error) error {
 	switch {
 	case database.IsForeignKey(err):

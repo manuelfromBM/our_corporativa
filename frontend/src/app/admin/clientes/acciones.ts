@@ -21,6 +21,11 @@ export async function crearProyectoCliente(datos: { client_id: number; name: str
     return refrescar(await escribirAdmin("POST", "/projects", datos));
 }
 
+// Cambia el cliente dueño del proyecto: lo verán las cuentas de ese cliente en /portal.
+export async function asignarClienteProyecto(proyectoId: number, clienteId: number) {
+    return refrescar(await escribirAdmin("PUT", `/projects/${proyectoId}/client`, { client_id: clienteId }), proyectoId);
+}
+
 export async function agregarEnlace(proyectoId: number, datos: { title: string; url: string }) {
     return refrescar(await escribirAdmin("POST", `/projects/${proyectoId}/links`, datos), proyectoId);
 }

@@ -49,7 +49,11 @@ func NewService(repo *Repository, mailer Mailer, appURL string, sessionTTL time.
 }
 
 // Login valida las credenciales y crea una sesión. Devuelve el token que irá en la cookie.
-func (s *Service) Login(ctx context.Context, email, password string) (string, time.Time, *User, error) {
+// Cada portal admite solo sus roles: un cliente no entra por el login del equipo ni al revés.
+func (s *Service) Login(ctx context.Context, portal, email, password string) (string, time.Time, *User, error) {
+	if portal != PortalClient && portal != PortalTeam {
+		return "", time.Time{}, nil, httpx.Invalid("portal de acceso no válido")
+	}
 	email = NormalizeEmail(email)
 	now := time.Now()
 	key := "login:" + email
@@ -83,6 +87,11 @@ func (s *Service) Login(ctx context.Context, email, password string) (string, ti
 
 	if err := s.repo.clearAttempts(ctx, key); err != nil {
 		return "", time.Time{}, nil, err
+	}
+	// La contraseña es correcta, pero la cuenta es de otro portal: mismo mensaje que un fallo,
+	// para que el login del equipo no confirme qué correos son de clientes (ni al revés).
+	if !portalAllows(portal, cred.user.Role) {
+		return "", time.Time{}, nil, errBadCredentials
 	}
 	if err := s.repo.purge(ctx, now); err != nil {
 		return "", time.Time{}, nil, err
