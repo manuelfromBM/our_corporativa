@@ -116,40 +116,128 @@ export const teamData: TeamMember[] = [
     name: "Bastián Madrid",
     role: "Full Stack Developer & IA",
     tech: {
-      bio: "Cofundador especializado en arquitectura de sistemas y desarrollo full stack. Trabaja codo a codo con Manuel en las decisiones técnicas de Krona, desde el diseño de la base de datos hasta la experiencia de usuario final.",
+      bio: "Ingeniero en Informática con mención en Ciencia de Datos. Desarrolla aplicaciones web completas y procesos de datos en Python, con experiencia en banca y fintech. En BMCodeLab participa en Krona y Posteate, desde el modelo de datos y las APIs hasta la interfaz.",
+      experience: [
+        {
+          company: "BCI",
+          role: "Desarrollador Python · Área de Riesgo",
+          period: "Junio 2026 - Actualidad",
+          description: "Migración de una plataforma interna de reportes desde PHP a Python con FastAPI, HTMX y Alpine.js, hoy en producción y usada por varios equipos. Trabaja en equipo migrando módulos, corrigiendo errores heredados y mejorando rendimiento y diseño, con acceso por roles, procesamiento de datos con Pandas sobre Oracle, reportes Power BI y descargas en Excel. También desarrolla el módulo de flujo de caja integrado a la plataforma."
+        },
+        {
+          company: "BMCodeLab",
+          role: "Full Stack Developer · Fundador",
+          period: "2025 - Actualidad",
+          description: "Desarrollo de productos propios y del sitio corporativo: interfaces y endpoints de Krona con Next.js y NestJS, y modelo de datos, formulario de publicación y endpoints en Go para Posteate."
+        },
+        {
+          company: "Trantor Fintech",
+          role: "Desarrollador Full Stack y Datos",
+          period: "Abril 2025 - Septiembre 2025",
+          description: "Desarrollo y mantención de una plataforma interna con Flask y JavaScript. Construcción de procesos ETL en Python con web scraping y APIs, carga en MongoDB y despliegue con Docker y Dokku."
+        },
+        {
+          company: "Empresas Ariztía",
+          role: "Desarrollador C#",
+          period: "Mayo 2023 - Julio 2023",
+          description: "Desarrollo de una aplicación web para gestionar información operacional interna, en conjunto con el equipo de TI y validando las funcionalidades con los usuarios."
+        }
+      ],
+      education: [
+        {
+          institution: "Duoc UC",
+          degree: "Ingeniería en Informática · Mención en Ciencia de Datos",
+          period: "2021 - 2025"
+        }
+      ],
       stats: [
-        { value: "4+", label: "años experiencia" },
-        { value: "2", label: "startups construidas" },
-        { value: "FullStack + IA", label: "especialidad" },
+        {
+          value: "Desde 2023",
+          label: "desarrollando software"
+        },
+        {
+          value: "2",
+          label: "startups en desarrollo"
+        },
+        {
+          value: "Python + Full Stack",
+          label: "especialidad"
+        }
       ],
       skills: [
-        "NestJS", "Next.js", "TypeScript", "Python",
-        "React Native", "Django", "Node.js",
+        "Python",
+        "TypeScript",
+        "JavaScript",
+        "SQL",
+        "Go",
+        "C#",
+        "FastAPI",
+        "Flask",
+        "Django",
+        "NestJS",
+        "Next.js",
+        "React",
+        "React Native"
+      ],
+      libraries: [
+        {
+          category: "Datos",
+          items: [
+            "Pandas",
+            "NumPy",
+            "BeautifulSoup"
+          ]
+        },
+        {
+          category: "Backend",
+          items: [
+            "Alembic",
+            "Gin",
+            "Prisma"
+          ]
+        },
+        {
+          category: "Frontend",
+          items: [
+            "HTMX",
+            "Alpine.js",
+            "Tailwind CSS"
+          ]
+        }
       ],
       tools: [
-        "PostgreSQL", "Neon", "Docker", "Vercel",
-        "Prisma", "LangChain", "GitHub Actions", "Redis",
-      ],
+        "Oracle",
+        "PostgreSQL",
+        "MongoDB",
+        "Power BI",
+        "Docker",
+        "Dokku",
+        "Git",
+        "GitHub",
+        "uv",
+        "Neon",
+        "Vercel"
+      ]
     },
     biz: {
-      bio: "Bastián convierte requerimientos de negocio en sistemas que escalan. Su foco está en que el producto crezca contigo, no que necesite ser reescrito cuando lleguen más usuarios.",
+      bio: "Bastián moderniza sistemas y ordena datos para que los equipos trabajen mejor. Su experiencia en banca y fintech le permite entender procesos con varios usuarios, roles y controles, y llevarlos a herramientas claras de usar.",
       cards: [
         {
           icon: "layers",
-          title: "Sistemas que escalan",
-          desc: "Diseña bases técnicas pensadas para crecer: desde 10 hasta 10.000 usuarios sin reescribir todo desde cero.",
+          title: "Modernización de sistemas",
+          desc: "Lleva plataformas antiguas a tecnologías actuales módulo a módulo, corrigiendo errores heredados y mejorando velocidad y diseño."
+        },
+        {
+          icon: "database",
+          title: "Datos listos para usar",
+          desc: "Reúne y procesa información de distintas fuentes para convertirla en reportes, consultas y archivos que tu equipo puede aprovechar."
         },
         {
           icon: "users",
-          title: "Orientado al usuario final",
-          desc: "Aunque es técnico, siempre tiene en mente cómo el usuario va a usar el producto. Eso reduce fricción y retrabajo.",
-        },
-        {
-          icon: "plug",
-          title: "Integración IA en flujos reales",
-          desc: "Implementa IA donde agrega valor concreto: automatización, clasificación, resúmenes — no experimentos sin resultado.",
-        },
-      ],
+          title: "Procesos con varios roles",
+          desc: "Construye flujos donde cada persona ve y hace lo que le corresponde: ingresar, revisar, aprobar y consultar."
+        }
+      ]
     },
   },
   {
