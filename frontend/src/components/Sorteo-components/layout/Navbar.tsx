@@ -28,7 +28,7 @@ const NavbarPrincipal: React.FC = () => {
     const navItems = [
         { href: "/#inicio", label: "Inicio" },
         { href: "/#proyectos", label: "Proyectos" },
-        { href: "/#nosotros", label: "Nosotros" },
+        { href: "/#equipo", label: "Nosotros" },
         { href: "/#servicios", label: "Servicios" },
         { href: "/#Krona", label: "Krona" },
     ];

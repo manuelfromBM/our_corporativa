@@ -42,7 +42,7 @@ export default function TeamProfileClient({
         <Link href="/" className={styles.navLink}>
           ← Volver al inicio
         </Link>
-        <Link href="/#nosotros" className={styles.navLinkSecondary}>
+        <Link href="/#equipo" className={styles.navLinkSecondary}>
           Ver equipo completo
         </Link>
       </nav>

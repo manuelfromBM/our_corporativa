@@ -13,7 +13,7 @@ const NAV_ITEMS = [
     { href: "/#servicios", label: "Servicios" },
     { href: "/#proyectos", label: "Proyectos" },
     { href: "/#asesoramiento", label: "Asesoramiento" },
-    { href: "/#nosotros", label: "Nosotros" },
+    { href: "/#equipo", label: "Nosotros" },
     { href: "/#krona", label: "Krona" },
     { href: "/#posteate", label: "Posteate" },
 ];

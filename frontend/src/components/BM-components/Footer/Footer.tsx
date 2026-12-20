@@ -13,7 +13,7 @@ const QUICK_LINKS = [
     { href: "/#inicio", label: "Inicio" },
     { href: "/#servicios", label: "Servicios" },
     { href: "/#asesoramiento", label: "Asesoramiento" },
-    { href: "/#nosotros", label: "Nosotros" },
+    { href: "/#equipo", label: "Nosotros" },
     { href: "/#krona", label: "Krona" },
 ];
 

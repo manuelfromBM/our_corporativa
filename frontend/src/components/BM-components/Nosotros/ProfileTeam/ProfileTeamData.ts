@@ -289,7 +289,7 @@ export const teamData: TeamMember[] = [
 {
   slug: "byron",
   initials: "BS",
-  img: "/BM-imagenes/BM_Team/byron.jpeg",
+  img: "/BM-imagenes/BM_Team/byron_fondo_blanco.png",
   alt: "Foto de Byron Santis Salgado",
   badge: "Cofundandor Tardio",
   name: "Oliver Santis",

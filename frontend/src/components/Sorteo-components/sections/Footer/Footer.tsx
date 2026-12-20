@@ -18,7 +18,7 @@ const FooterContainer = () => {
         { href: "/#inicio", label: "Inicio" },
         { href: "/krona", label: "Krona" },
         { href: "/#servicios", label: "Servicios" },
-        { href: "/#nosotros", label: "Nosotros" },
+        { href: "/#equipo", label: "Nosotros" },
     ];
 
     return (
